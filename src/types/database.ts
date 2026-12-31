@@ -1,0 +1,378 @@
+export type UserRole = 'student' | 'librarian' | 'admin'
+export type UserStatus = 'active' | 'suspended' | 'pending'
+
+export type CopyStatus =
+  | 'available'
+  | 'on_loan'
+  | 'reserved'
+  | 'maintenance'
+  | 'lost'
+  | 'withdrawn'
+
+export type CopyCondition = 'new' | 'good' | 'worn' | 'damaged' | 'unusable'
+export type LoanStatus = 'active' | 'returned' | 'lost' | 'cancelled'
+export type ReservationStatus =
+  | 'queued'
+  | 'ready'
+  | 'fulfilled'
+  | 'cancelled'
+  | 'expired'
+  | 'skipped'
+
+export type FineStatus = 'unpaid' | 'paid' | 'waived' | 'disputed'
+export type DigitalResourceType = 'pdf' | 'external_link' | 'epub'
+export type DigitalAccessLevel = 'all_members' | 'department' | 'staff_only'
+export type DigitalResourceStatus = 'active' | 'archived'
+export type ReadingProgressStatus = 'want_to_read' | 'reading' | 'completed'
+
+export interface Department {
+  id: string
+  name: string
+  code: string | null
+  created_at: string
+}
+
+export interface Category {
+  id: string
+  name: string
+  description: string | null
+  parent_id: string | null
+  created_at: string
+}
+
+export interface Profile {
+  id: string
+  full_name: string
+  member_code: string | null
+  email: string
+  department_id: string | null
+  course_name: string | null
+  role: UserRole
+  status: UserStatus
+  interest_category_ids: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface Book {
+  id: string
+  title: string
+  subtitle: string | null
+  description: string | null
+  isbn10: string | null
+  isbn13: string | null
+  publisher: string | null
+  publication_year: number | null
+  edition: string | null
+  language: string
+  category_id: string | null
+  tags: string[]
+  cover_image_url: string | null
+  metadata_source: string
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Author {
+  id: string
+  name: string
+  created_at: string
+}
+
+export interface Shelf {
+  id: string
+  site_name: string
+  floor_label: string
+  section_code: string
+  section_name: string
+  rack_code: string
+  shelf_code: string
+  display_label: string
+  map_x: number | null
+  map_y: number | null
+  map_floor_id: string | null
+  active: boolean
+  created_at: string
+}
+
+export interface BookCopy {
+  id: string
+  book_id: string
+  accession_number: string
+  qr_token: string
+  shelf_id: string | null
+  status: CopyStatus
+  condition: CopyCondition
+  acquired_at: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface LibrarySettings {
+  id: string
+  singleton_key: boolean
+  library_name: string
+  timezone: string
+  max_active_loans: number
+  loan_duration_days: number
+  max_renewals: number
+  renewal_extension_days: number
+  grace_period_days: number
+  fine_per_day_paise: number
+  fine_cap_paise: number | null
+  max_unpaid_fine_paise: number
+  reservation_pickup_hours: number
+  reservation_enabled: boolean
+  seat_booking_enabled: boolean
+  self_registration_enabled: boolean
+  public_catalogue_enabled: boolean
+  updated_at: string
+  updated_by: string | null
+}
+
+export interface Loan {
+  id: string
+  copy_id: string
+  borrower_id: string
+  issued_by: string
+  returned_by: string | null
+  issued_at: string
+  due_at: string
+  returned_at: string | null
+  status: LoanStatus
+  renewal_count: number
+  return_condition: CopyCondition | null
+  notes: string | null
+  created_at: string
+}
+
+export interface Reservation {
+  id: string
+  book_id: string
+  requester_id: string
+  status: ReservationStatus
+  allocated_copy_id: string | null
+  created_at: string
+  ready_at: string | null
+  pickup_deadline: string | null
+  fulfilled_at: string | null
+  cancelled_at: string | null
+}
+
+export interface Fine {
+  id: string
+  loan_id: string
+  member_id: string
+  amount_paise: number
+  reason: string
+  status: FineStatus
+  assessed_at: string
+  settled_at: string | null
+  adjusted_by: string | null
+  adjustment_reason: string | null
+}
+
+export interface DigitalResource {
+  id: string
+  title: string
+  description: string | null
+  book_id: string | null
+  category_id: string | null
+  department_id: string | null
+  resource_type: DigitalResourceType
+  storage_path: string | null
+  external_url: string | null
+  access_level: DigitalAccessLevel
+  license_note: string | null
+  file_size_bytes: number | null
+  uploaded_by: string
+  status: DigitalResourceStatus
+  created_at: string
+  updated_at: string
+}
+
+export interface ReadingList {
+  id: string
+  owner_id: string
+  name: string
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface ReadingListItem {
+  id: string
+  reading_list_id: string
+  book_id: string | null
+  digital_resource_id: string | null
+  status: ReadingProgressStatus
+  progress_value: number | null
+  progress_unit: 'percent' | 'pages' | null
+  notes: string | null
+  added_at: string
+}
+
+export interface Notification {
+  id: string
+  recipient_id: string
+  type: string
+  title: string
+  message: string
+  related_entity_type: string | null
+  related_entity_id: string | null
+  read_at: string | null
+  created_at: string
+}
+
+export interface AuditLog {
+  id: string
+  actor_id: string | null
+  action: string
+  entity_type: string
+  entity_id: string | null
+  metadata: Record<string, unknown>
+  created_at: string
+}
+
+export interface BookCatalogueSummary {
+  id: string
+  title: string
+  subtitle: string | null
+  description: string | null
+  isbn10: string | null
+  isbn13: string | null
+  publisher: string | null
+  publication_year: number | null
+  edition: string | null
+  language: string
+  category_id: string | null
+  category_name: string | null
+  tags: string[]
+  cover_image_url: string | null
+  metadata_source: string
+  archived_at: string | null
+  created_at: string
+  updated_at: string
+  author_names: string[]
+  author_names_text: string
+  total_copies: number
+  available_copies: number
+  on_loan_copies: number
+  reserved_copies: number
+  maintenance_copies: number
+  active_holds_count: number
+}
+
+export interface BookCopyWithShelf extends BookCopy {
+  shelf: Pick<
+    Shelf,
+    | 'id'
+    | 'site_name'
+    | 'floor_label'
+    | 'section_code'
+    | 'section_name'
+    | 'rack_code'
+    | 'shelf_code'
+    | 'display_label'
+    | 'map_x'
+    | 'map_y'
+    | 'map_floor_id'
+  > | null
+}
+
+export interface CopyLookupItem extends BookCopyWithShelf {
+  book: Pick<Book, 'id' | 'title' | 'isbn10' | 'isbn13' | 'archived_at'> | null
+}
+
+export interface CirculationLoanDetail extends Loan {
+  copy: {
+    id: string
+    accession_number: string
+    qr_token: string
+    status: CopyStatus
+    condition: CopyCondition
+    book: Pick<Book, 'id' | 'title' | 'isbn13'> | null
+    shelf: Pick<Shelf, 'id' | 'display_label'> | null
+  } | null
+  borrower: Pick<
+    Profile,
+    'id' | 'full_name' | 'member_code' | 'email' | 'status'
+  > | null
+}
+
+export interface IssueCopyResult {
+  loan_id: string
+  copy_id: string
+  accession_number: string
+  book_id: string
+  book_title: string
+  borrower_id: string
+  borrower_name: string
+  borrower_code: string | null
+  issued_at: string
+  due_at: string
+  status: LoanStatus
+}
+
+export interface ReturnCopyResult {
+  loan_id: string
+  copy_id: string
+  accession_number: string
+  book_id: string
+  book_title: string
+  borrower_id: string
+  returned_at: string
+  return_condition: CopyCondition
+  copy_status: CopyStatus
+  overdue_days: number
+  billable_days: number
+  assessed_fine_paise: number
+}
+
+export interface RenewLoanResult {
+  loan_id: string
+  copy_id: string
+  accession_number: string
+  book_title: string
+  due_at: string
+  renewal_count: number
+}
+
+export interface ResolvedCopyResult {
+  copy: {
+    id: string
+    accession_number: string
+    qr_token: string
+    status: CopyStatus
+    condition: CopyCondition
+    shelf_id: string | null
+  }
+  book: {
+    id: string
+    title: string
+    isbn13: string | null
+    archived_at: string | null
+  }
+  shelf: {
+    id: string
+    display_label: string
+    floor_label: string
+    section_name: string
+    rack_code: string
+    shelf_code: string
+  } | null
+  active_loan: {
+    loan_id: string
+    issued_at: string
+    due_at: string
+    renewal_count: number
+    borrower: {
+      id: string
+      full_name: string
+      member_code: string | null
+      email: string
+    } | null
+  } | null
+}
