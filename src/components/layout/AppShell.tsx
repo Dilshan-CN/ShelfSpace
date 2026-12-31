@@ -3,11 +3,14 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
+  BarChart3,
   Bell,
+  BookMarked,
   BookOpen,
   BookPlus,
   Building2,
   Clock,
+  Compass,
   FileText,
   IndianRupee,
   LayoutDashboard,
@@ -44,6 +47,8 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'My Queue', to: '/student/reservations', icon: Clock },
     { label: 'My Fines', to: '/student/fines', icon: IndianRupee },
     { label: 'Digital Library', to: '/student/digital', icon: FileText },
+    { label: 'My Research', to: '/student/research', icon: BookMarked },
+    { label: 'Recommendations', to: '/student/recommendations', icon: Compass },
     { label: 'Notifications', to: '/student/notifications', icon: Bell },
   ],
   librarian: [
@@ -53,6 +58,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Reservation Queue', to: '/librarian/reservations', icon: Clock },
     { label: 'Fines', to: '/librarian/fines', icon: IndianRupee },
     { label: 'Digital Library', to: '/librarian/digital', icon: FileText },
+    { label: 'Library Insights', to: '/librarian/analytics', icon: BarChart3 },
     { label: 'Shelf Directory', to: '/librarian/shelves', icon: MapPin },
     { label: 'Notifications', to: '/librarian/notifications', icon: Bell },
   ],

@@ -421,3 +421,93 @@ export interface DigitalResourceDetail extends DigitalResource {
   department: Pick<Department, 'id' | 'name' | 'code'> | null
   book: Pick<Book, 'id' | 'title'> | null
 }
+
+export interface LibraryAnalyticsResponse {
+  window_days: number | null
+  summary: {
+    total_titles: number
+    total_copies: number
+    available_copies: number
+    on_loan_copies: number
+    reserved_copies: number
+    maintenance_copies: number
+    lost_copies: number
+    withdrawn_copies: number
+    active_loans: number
+    overdue_loans: number
+    active_holds: number
+    unpaid_fines_paise: number
+    collected_fines_paise: number
+    active_members: number
+  }
+  most_borrowed: Array<{
+    book_id: string
+    title: string
+    category_name: string
+    borrow_count: number
+    active_holds: number
+    available_copies: number
+  }>
+  least_circulated: Array<{
+    book_id: string
+    title: string
+    category_name: string
+    borrow_count: number
+    total_copies: number
+    available_copies: number
+  }>
+  monthly_trend: Array<{
+    month_label: string
+    issued_count: number
+    returned_count: number
+    overdue_count: number
+  }>
+  category_demand: Array<{
+    category_name: string
+    loan_count: number
+    reservation_count: number
+    copy_count: number
+  }>
+  high_demand_ratios: Array<{
+    book_id: string
+    title: string
+    active_holds: number
+    available_copies: number
+    total_copies: number
+    demand_ratio: number
+  }>
+}
+
+export interface StudentRecommendation {
+  book_id: string
+  title: string
+  subtitle: string | null
+  category_name: string
+  authors: string
+  available_copies: number
+  total_copies: number
+  score: number
+  reason: string
+}
+
+export interface ReadingListItemDetail extends ReadingListItem {
+  book: {
+    id: string
+    title: string
+    subtitle: string | null
+    publisher: string | null
+    publication_year: number | null
+    edition: string | null
+    isbn13: string | null
+    author_names: string[]
+    category_name: string | null
+  } | null
+  digital_resource: {
+    id: string
+    title: string
+    resource_type: DigitalResourceType
+    external_url: string | null
+    license_note: string | null
+    created_at: string
+  } | null
+}

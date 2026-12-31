@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, CheckCircle2, Clock, MapPin } from 'lucide-react'
+import { ArrowLeft, BookmarkPlus, BookOpen, CheckCircle2, Clock, MapPin } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { DashboardSkeleton } from '@/components/feedback/PageSkeleton'
 import { SmartShelfMap } from '@/features/shelf-navigation/SmartShelfMap'
+import { SaveToReadingListDialog } from '@/features/research/SaveToReadingListDialog'
 import { useAuth } from '@/features/auth/AuthContext'
 import {
   fetchBookCopies,
@@ -84,6 +85,7 @@ export function StudentBookDetailPage() {
   const [reserving, setReserving] = useState(false)
   const [reserveFeedback, setReserveFeedback] = useState<string | null>(null)
   const [reserveError, setReserveError] = useState<string | null>(null)
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false)
 
   const bookQuery = useQuery({
     queryKey: ['student-book-detail', id],
@@ -238,6 +240,15 @@ export function StudentBookDetailPage() {
                         {reserving ? 'Reserving...' : 'Reserve Title'}
                       </Button>
                     ) : null}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSaveDialogOpen(true)}
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      Save to Reading List
+                    </Button>
                   </div>
                 </div>
               </CardHeader>
@@ -425,6 +436,19 @@ export function StudentBookDetailPage() {
           </>
         )}
       </div>
+      <SaveToReadingListDialog
+        open={saveDialogOpen}
+        onOpenChange={setSaveDialogOpen}
+        target={
+          bookQuery.data
+            ? {
+                kind: 'book',
+                id: bookQuery.data.id,
+                title: bookQuery.data.title,
+              }
+            : null
+        }
+      />
     </AppShell>
   )
 }

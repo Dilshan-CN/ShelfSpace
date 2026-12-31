@@ -16,6 +16,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { DashboardSkeleton } from '@/components/feedback/PageSkeleton'
 import { useAuth } from '@/features/auth/AuthContext'
 import { fetchStudentDashboardSummary } from '@/services/dashboardService'
+import { fetchStudentRecommendations } from '@/services/recommendationService'
 import { formatLibraryDate } from '@/lib/date'
 import { formatPaiseToInr } from '@/lib/utils'
 
@@ -25,6 +26,12 @@ export function StudentDashboardPage() {
   const summaryQuery = useQuery({
     queryKey: ['student-dashboard', user?.id],
     queryFn: () => fetchStudentDashboardSummary(user!.id),
+    enabled: Boolean(user?.id),
+  })
+
+  const recommendationsQuery = useQuery({
+    queryKey: ['student-recommendations', user?.id, 3],
+    queryFn: () => fetchStudentRecommendations(3),
     enabled: Boolean(user?.id),
   })
 
@@ -253,6 +260,71 @@ export function StudentDashboardPage() {
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader className="border-b border-[#E5E7EB]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <CardTitle>Recommended for You</CardTitle>
+                  <CardDescription>
+                    Rule-based suggestions from your saved interests, lists, and
+                    borrowing history
+                  </CardDescription>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/student/recommendations">Manage Interests</Link>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {recommendationsQuery.isLoading ? (
+                <p className="text-xs text-[#6B7280]">
+                  Loading recommendations...
+                </p>
+              ) : (recommendationsQuery.data?.length ?? 0) === 0 ? (
+                <p className="text-xs text-[#6B7280]">
+                  Save interest categories or build reading lists to see matched
+                  titles here.
+                </p>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-3">
+                  {recommendationsQuery.data!.map((rec) => (
+                    <div
+                      key={rec.book_id}
+                      className="flex flex-col justify-between rounded-md border border-[#E5E7EB] bg-[#FAF9F6] p-3.5"
+                    >
+                      <div>
+                        <Link
+                          to={`/student/books/${rec.book_id}`}
+                          className="font-editorial text-base font-semibold text-[#1E3A5F] hover:underline"
+                        >
+                          {rec.title}
+                        </Link>
+                        <p className="mt-1 text-xs text-[#4B5563]">
+                          {rec.reason}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-xs">
+                        <StatusBadge
+                          tone={
+                            rec.available_copies > 0 ? 'available' : 'on_loan'
+                          }
+                          label={`${rec.available_copies}/${rec.total_copies} avail`}
+                          mono
+                        />
+                        <Link
+                          to={`/student/books/${rec.book_id}`}
+                          className="font-medium text-[#1E3A5F] hover:underline"
+                        >
+                          Inspect
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader className="border-b border-[#E5E7EB]">

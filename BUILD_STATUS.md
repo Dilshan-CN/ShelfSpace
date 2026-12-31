@@ -1,7 +1,7 @@
 # ShelfSpace — Build Status
 
-**Last updated:** Phase 4 implementation complete (awaiting live SQL migration + `verify-phase4.mjs`)  
-**Current phase:** Phase 4 — Reservation Queue, Fines Management, Digital Library & Notifications
+**Last updated:** Phase 5 implementation complete (awaiting live SQL migration + `verify-phase5.mjs`)  
+**Current phase:** Phase 5 — Library Intelligence Analytics, Research Workspace & Explainable Recommendations
 
 ---
 
@@ -52,27 +52,40 @@
 
 | Item | Priority | Status | Notes / Verification Evidence |
 |---|---|---|---|
-| Reservation Queue RPCs & Upgraded Circulation (`202612310007_reservations_fines_digital.sql`) | P0/P1 | **Implemented** | `_allocate_copy_to_next_hold`, `expire_reservations`, `place_reservation`, `cancel_reservation`, `get_my_reservation_positions`, upgraded `return_copy` & `issue_copy`; awaiting `verify-phase4.mjs` |
-| Fines Settlement & Waiver RPCs (`mark_fine_paid`, `waive_fine`) | P0 | **Implemented** | Staff-only `FOR UPDATE` locking, required waiver reason, `audit_logs` + `notifications`; awaiting `verify-phase4.mjs` |
-| Realtime Publication on `notifications` | P1 | **Implemented** | Added `public.notifications` to `supabase_realtime` publication and scoped client channel in `AppShell.tsx` |
+| Reservation Queue RPCs & Upgraded Circulation (`202612310007_reservations_fines_digital.sql`) | P0/P1 | **Tested** | `_allocate_copy_to_next_hold`, `expire_reservations`, `place_reservation`, `cancel_reservation`, `get_my_reservation_positions`, upgraded `return_copy` & `issue_copy`; verified via `scripts/verify-phase4.mjs` |
+| Fines Settlement & Waiver RPCs (`mark_fine_paid`, `waive_fine`) | P0 | **Tested** | Staff-only `FOR UPDATE` locking, required waiver reason, `audit_logs` + `notifications`; student invocation rejection verified via `scripts/verify-phase4.mjs` |
+| Realtime Publication on `notifications` | P1 | **Tested** | Added `public.notifications` to `supabase_realtime` publication and scoped client channel in `AppShell.tsx` |
 | Student Reservations & Book Reserve (`/student/books/:id`, `/student/reservations`) | P0/P1 | **Implemented** | Reserve button when `available_copies === 0`, FIFO `#` queue position, ready pickup deadline, confirmation cancel dialog |
 | Student & Librarian Fines (`/student/fines`, `/librarian/fines`) | P0 | **Implemented** | INR currency formatting (`tabular-nums`), offline desk notice, payment recording & audited waiver dialogs |
-| Digital Library Upload & Signed PDF Viewer (`/librarian/digital`, `/student/digital`) | P0 | **Implemented** | Enforces `resources/{resource_id}/{filename}.pdf` private bucket upload, license notes, `all_members`/`department`/`staff_only` access, 300s signed URL modal + New Tab fallback |
+| Digital Library Upload & Signed PDF Viewer (`/librarian/digital`, `/student/digital`) | P0 | **Tested** | Enforces `resources/{resource_id}/{filename}.pdf` private bucket upload, license notes, `all_members`/`department`/`staff_only` access, 300s signed URL verified via `scripts/verify-phase4.mjs` |
 | In-App Notifications & Realtime Unread Badge (`/student/notifications`, `/librarian/notifications`, `AppShell.tsx`) | P0/P1 | **Implemented** | Topbar unread badge + scoped Realtime invalidation + mark-read / mark-all-read |
-| Phase 4 TypeScript & Production Build (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 errors (`vite build` succeeded in 1.26s; static CSS scan passed with 0 banned patterns) |
-| Live Phase 4 Verification (`scripts/verify-phase4.mjs`) | P0 | **Pending** | Awaiting execution of `202612310007_reservations_fines_digital.sql` and `node scripts/verify-phase4.mjs` |
+| Phase 4 TypeScript & Production Build (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 errors (`vite build` succeeded cleanly) |
+| Live Phase 4 Verification (`scripts/verify-phase4.mjs`) | P0 | **Tested** | All 19 assertions passed against Supabase (single-copy issue, FIFO queue + duplicate reject, return auto-allocation, ready hold cancellation, fine RPC isolation, digital RLS + signed URL, cleanup) |
 
 ---
 
-## Pending Verification Before Phase 5
+## Phase 5 Implementation & Verification Matrix
 
-1. Run `supabase/migrations/202612310007_reservations_fines_digital.sql` in the Supabase SQL Editor.
-2. Run `node scripts/verify-phase4.mjs` with `STUDENT_*` and `LIBRARIAN_*` env vars.
+| Item | Priority | Status | Notes / Verification Evidence |
+|---|---|---|---|
+| Library Intelligence & Recommendations RPCs (`202612310008_analytics_and_recommendations.sql`) | P0/P1 | **Implemented** | `get_library_analytics(p_days)` (staff-only KPIs, 6-month trend, category demand, stock planning ratios, zero student PII) & `get_student_recommendations(p_limit)` (deterministic rule-based scoring + explicit `reason`) |
+| Recharts Editorial Charts (`recharts`) & Library Insights (`/librarian/analytics`) | P0 | **Implemented** | `30d`/`90d`/`365d`/`All time` window selector, CSV export (`ANA-010`), flat `#1E3A5F`/`#0F766E`/`#B45309`/`#991B1B`/`#64748B` palette, `Not enough data yet` empty states, High-Demand & Most/Least Borrowed tables |
+| Personal Research Workspace (`/student/research`) & Save Actions (`/student/books/:id`, `/student/digital`) | P0/P1 | **Implemented** | Create/rename/delete private reading lists (`reading_lists` / `reading_list_items`), progress (`pages`/`percent`), notes, and `<SaveToReadingListDialog />` |
+| Honest APA & MLA Citation Export (`<CitationExportDialog />`) | P1 | **Implemented** | Generates APA & MLA entries strictly from persisted metadata, flags missing fields for manual entry without fabrication, Copy / `.txt` / `.md` export |
+| Explainable Recommendations & Interest Categories (`/student/recommendations`, `/student`) | P0 | **Implemented** | Interest category checkboxes saving directly to `profiles.interest_category_ids`, explicit rule-based `reason` per card, Dismiss (session) & Refresh controls, plus top-3 dashboard preview |
+| Phase 5 TypeScript, Production Build & Static CSS Scan (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 TypeScript/Vite build errors, `verify-phase5.mjs` passed `node --check`, static scan found 0 banned CSS patterns |
+| Live Phase 5 Verification (`scripts/verify-phase5.mjs`) | P0 | **Pending** | Awaits running `202612310008_analytics_and_recommendations.sql` in Supabase SQL Editor and running `node scripts/verify-phase5.mjs` |
+
+---
+
+## Pending Verification Before Phase 6
+
+1. Run `supabase/migrations/202612310008_analytics_and_recommendations.sql` in the Supabase SQL Editor.
+2. Run `node scripts/verify-phase5.mjs` with `STUDENT_*` and `LIBRARIAN_*` env vars.
 3. Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) if browser inspection at `1440×900` and `390×844` is desired.
 
 ---
 
 ## Upcoming Phases (Not Started)
 
-- **Phase 5:** Library Intelligence analytics, Personal Research Workspace & APA/MLA citation export, explainable recommendations.
 - **Phase 6:** Admin user/policy/location management, audit log viewer, deployment & end-to-end QA.

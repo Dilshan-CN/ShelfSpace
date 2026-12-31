@@ -14,6 +14,8 @@ import { StudentLoansPage } from '@/pages/student/StudentLoansPage'
 import { StudentReservationsPage } from '@/pages/student/StudentReservationsPage'
 import { StudentFinesPage } from '@/pages/student/StudentFinesPage'
 import { StudentDigitalLibraryPage } from '@/pages/student/StudentDigitalLibraryPage'
+import { StudentResearchPage } from '@/pages/student/StudentResearchPage'
+import { StudentRecommendationsPage } from '@/pages/student/StudentRecommendationsPage'
 import { LibrarianDashboardPage } from '@/pages/librarian/LibrarianDashboardPage'
 import { LibrarianCataloguePage } from '@/pages/librarian/LibrarianCataloguePage'
 import { LibrarianBookDetailPage } from '@/pages/librarian/LibrarianBookDetailPage'
@@ -21,6 +23,7 @@ import { LibrarianCirculationPage } from '@/pages/librarian/LibrarianCirculation
 import { LibrarianReservationsPage } from '@/pages/librarian/LibrarianReservationsPage'
 import { LibrarianFinesPage } from '@/pages/librarian/LibrarianFinesPage'
 import { LibrarianDigitalLibraryPage } from '@/pages/librarian/LibrarianDigitalLibraryPage'
+import { LibrarianAnalyticsPage } from '@/pages/librarian/LibrarianAnalyticsPage'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
 import { ShelvesDirectoryPage } from '@/pages/shared/ShelvesDirectoryPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
@@ -55,6 +58,14 @@ export function AppRouter() {
             element={<StudentDigitalLibraryPage />}
           />
           <Route
+            path="/student/research"
+            element={<StudentResearchPage />}
+          />
+          <Route
+            path="/student/recommendations"
+            element={<StudentRecommendationsPage />}
+          />
+          <Route
             path="/student/notifications"
             element={<NotificationsPage />}
           />
@@ -84,6 +95,10 @@ export function AppRouter() {
           <Route
             path="/librarian/digital"
             element={<LibrarianDigitalLibraryPage />}
+          />
+          <Route
+            path="/librarian/analytics"
+            element={<LibrarianAnalyticsPage />}
           />
           <Route
             path="/librarian/notifications"

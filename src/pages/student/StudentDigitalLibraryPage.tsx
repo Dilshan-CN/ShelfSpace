@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
+  BookmarkPlus,
   ExternalLink,
   FileText,
   Info,
   Search,
 } from 'lucide-react'
+import { SaveToReadingListDialog } from '@/features/research/SaveToReadingListDialog'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import {
@@ -63,6 +65,11 @@ export function StudentDigitalLibraryPage() {
     useState<DigitalResourceDetail | null>(null)
   const [viewerUrl, setViewerUrl] = useState<string | null>(null)
   const [openError, setOpenError] = useState<string | null>(null)
+  const [savingTarget, setSavingTarget] = useState<{
+    kind: 'digital'
+    id: string
+    title: string
+  } | null>(null)
 
   const resourcesQuery = useQuery({
     queryKey: ['student-digital-resources'],
@@ -221,37 +228,54 @@ export function StudentDigitalLibraryPage() {
                   ) : null}
                 </CardContent>
 
-                <CardFooter className="justify-between bg-[#FAF9F6]/60 text-xs">
+                <CardFooter className="justify-between gap-2 bg-[#FAF9F6]/60 text-xs">
                   <span className="tabular-mono text-[#6B7280]">
                     {res.resource_type === 'pdf'
                       ? formatBytes(res.file_size_bytes)
                       : 'External URL'}
                   </span>
-                  {res.resource_type === 'pdf' ? (
+                  <div className="flex items-center gap-1.5">
                     <Button
                       type="button"
+                      variant="ghost"
                       size="sm"
-                      disabled={openingId === res.id}
-                      onClick={() => void handleOpenPdf(res)}
+                      aria-label={`Save ${res.title} to reading list`}
+                      onClick={() =>
+                        setSavingTarget({
+                          kind: 'digital',
+                          id: res.id,
+                          title: res.title,
+                        })
+                      }
                     >
-                      <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      {openingId === res.id ? 'Authorizing...' : 'Open PDF'}
+                      <BookmarkPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </Button>
-                  ) : res.external_url ? (
-                    <Button asChild variant="outline" size="sm">
-                      <a
-                        href={res.external_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    {res.resource_type === 'pdf' ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={openingId === res.id}
+                        onClick={() => void handleOpenPdf(res)}
                       >
-                        <ExternalLink
-                          className="h-3.5 w-3.5"
-                          strokeWidth={1.75}
-                        />
-                        Open Link
-                      </a>
-                    </Button>
-                  ) : null}
+                        <FileText className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        {openingId === res.id ? 'Authorizing...' : 'Open PDF'}
+                      </Button>
+                    ) : res.external_url ? (
+                      <Button asChild variant="outline" size="sm">
+                        <a
+                          href={res.external_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink
+                            className="h-3.5 w-3.5"
+                            strokeWidth={1.75}
+                          />
+                          Open Link
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
                 </CardFooter>
               </Card>
             ))}
@@ -308,6 +332,13 @@ export function StudentDigitalLibraryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <SaveToReadingListDialog
+        open={Boolean(savingTarget)}
+        onOpenChange={(open) => {
+          if (!open) setSavingTarget(null)
+        }}
+        target={savingTarget}
+      />
     </AppShell>
   )
 }
