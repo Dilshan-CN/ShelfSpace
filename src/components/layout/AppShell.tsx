@@ -60,6 +60,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Digital Library', to: '/librarian/digital', icon: FileText },
     { label: 'Library Insights', to: '/librarian/analytics', icon: BarChart3 },
     { label: 'Shelf Directory', to: '/librarian/shelves', icon: MapPin },
+    { label: 'Audit Trail', to: '/librarian/audit', icon: ShieldCheck },
     { label: 'Notifications', to: '/librarian/notifications', icon: Bell },
   ],
   admin: [
@@ -67,7 +68,8 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Member Directory', to: '/admin/users', icon: Users },
     { label: 'Departments & Shelves', to: '/admin/locations', icon: Building2 },
     { label: 'Library Policy', to: '/admin/settings', icon: Settings },
-    { label: 'Audit Trail', to: '/admin/audit-logs', icon: ShieldCheck },
+    { label: 'Library Insights', to: '/admin/analytics', icon: BarChart3 },
+    { label: 'Audit Trail', to: '/admin/audit', icon: ShieldCheck },
   ],
 }
 

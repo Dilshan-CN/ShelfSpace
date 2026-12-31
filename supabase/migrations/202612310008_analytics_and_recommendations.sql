@@ -365,6 +365,7 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
+#variable_conflict use_column
 DECLARE
   v_user_id uuid;
   v_interest_categories uuid[];
@@ -436,9 +437,9 @@ BEGIN
     WHERE tags IS NOT NULL
   ),
   excluded_books AS (
-    SELECT book_id FROM own_loan_history WHERE is_currently_borrowed = true
+    SELECT olh.book_id FROM own_loan_history olh WHERE olh.is_currently_borrowed = true
     UNION
-    SELECT book_id FROM saved_list_books WHERE book_id IS NOT NULL AND status = 'completed'
+    SELECT slb.book_id FROM saved_list_books slb WHERE slb.book_id IS NOT NULL AND slb.status = 'completed'
   ),
   popularity AS (
     SELECT

@@ -1,11 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { ShieldCheck, Users } from 'lucide-react'
 import {
   ProtectedRoute,
   PublicOnlyRoute,
-  RoleRedirectIndex,
 } from '@/features/auth/ProtectedRoute'
+import { LandingPage } from '@/pages/public/LandingPage'
 import { SignInPage } from '@/pages/public/SignInPage'
+import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage'
 import { AccessDeniedPage } from '@/pages/public/AccessDeniedPage'
 import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage'
 import { StudentCataloguePage } from '@/pages/student/StudentCataloguePage'
@@ -25,21 +25,24 @@ import { LibrarianFinesPage } from '@/pages/librarian/LibrarianFinesPage'
 import { LibrarianDigitalLibraryPage } from '@/pages/librarian/LibrarianDigitalLibraryPage'
 import { LibrarianAnalyticsPage } from '@/pages/librarian/LibrarianAnalyticsPage'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
+import { AdminLocationsPage } from '@/pages/admin/AdminLocationsPage'
+import { LibraryPolicyPage } from '@/pages/admin/LibraryPolicyPage'
 import { ShelvesDirectoryPage } from '@/pages/shared/ShelvesDirectoryPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
-import { LibraryPolicyPage } from '@/pages/admin/LibraryPolicyPage'
-import { PhaseModulePage } from '@/pages/shared/PhaseModulePage'
+import { AuditLogsPage } from '@/pages/shared/AuditLogsPage'
 
 export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<RoleRedirectIndex />} />
+        <Route path="/" element={<LandingPage />} />
 
         <Route element={<PublicOnlyRoute />}>
           <Route path="/sign-in" element={<SignInPage />} />
         </Route>
 
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/access-denied" element={<AccessDeniedPage />} />
 
         {/* Student Portal */}
@@ -97,8 +100,8 @@ export function AppRouter() {
             element={<LibrarianDigitalLibraryPage />}
           />
           <Route
-            path="/librarian/analytics"
-            element={<LibrarianAnalyticsPage />}
+            path="/librarian/audit"
+            element={<AuditLogsPage />}
           />
           <Route
             path="/librarian/notifications"
@@ -106,37 +109,30 @@ export function AppRouter() {
           />
         </Route>
 
+        {/* Analytics shared by Librarian and Admin */}
+        <Route
+          element={<ProtectedRoute allowedRoles={['librarian', 'admin']} />}
+        >
+          <Route
+            path="/librarian/analytics"
+            element={<LibrarianAnalyticsPage />}
+          />
+        </Route>
+
         {/* Administrator Portal */}
         <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
           <Route path="/admin" element={<AdminDashboardPage />} />
-          <Route
-            path="/admin/users"
-            element={
-              <PhaseModulePage
-                title="Member Directory"
-                description="Manage student, librarian, and administrator accounts and statuses."
-                table="profiles"
-                icon={Users}
-                phaseLabel="Phase 6"
-              />
-            }
-          />
-          <Route
-            path="/admin/locations"
-            element={<ShelvesDirectoryPage showDepartments />}
-          />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/locations" element={<AdminLocationsPage />} />
           <Route path="/admin/settings" element={<LibraryPolicyPage />} />
           <Route
+            path="/admin/analytics"
+            element={<LibrarianAnalyticsPage />}
+          />
+          <Route path="/admin/audit" element={<AuditLogsPage />} />
+          <Route
             path="/admin/audit-logs"
-            element={
-              <PhaseModulePage
-                title="Audit Trail"
-                description="Append-only record of staff circulation, inventory, and policy actions."
-                table="audit_logs"
-                icon={ShieldCheck}
-                phaseLabel="Phase 6"
-              />
-            }
+            element={<Navigate to="/admin/audit" replace />}
           />
         </Route>
 

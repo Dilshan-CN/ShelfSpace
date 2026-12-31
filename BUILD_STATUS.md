@@ -1,7 +1,7 @@
 # ShelfSpace — Build Status
 
-**Last updated:** Phase 5 implementation complete (awaiting live SQL migration + `verify-phase5.mjs`)  
-**Current phase:** Phase 5 — Library Intelligence Analytics, Research Workspace & Explainable Recommendations
+**Last updated:** All 6 build phases complete and backend-verified (`verify-rls.mjs` + `verify-phase2`–`verify-phase6.mjs` passed against Supabase)  
+**Current phase:** Release Candidate (Phases 1–6 Complete)
 
 ---
 
@@ -68,24 +68,41 @@
 
 | Item | Priority | Status | Notes / Verification Evidence |
 |---|---|---|---|
-| Library Intelligence & Recommendations RPCs (`202612310008_analytics_and_recommendations.sql`) | P0/P1 | **Implemented** | `get_library_analytics(p_days)` (staff-only KPIs, 6-month trend, category demand, stock planning ratios, zero student PII) & `get_student_recommendations(p_limit)` (deterministic rule-based scoring + explicit `reason`) |
+| Library Intelligence & Recommendations RPCs (`202612310008_analytics_and_recommendations.sql`) | P0/P1 | **Tested** | `get_library_analytics(p_days)` (staff-only KPIs, 6-month trend, category demand, stock planning ratios, zero student PII) & `get_student_recommendations(p_limit)` (deterministic rule-based scoring + explicit `reason`, `#variable_conflict use_column` + qualified `excluded_books`); verified via `scripts/verify-phase5.mjs` |
 | Recharts Editorial Charts (`recharts`) & Library Insights (`/librarian/analytics`) | P0 | **Implemented** | `30d`/`90d`/`365d`/`All time` window selector, CSV export (`ANA-010`), flat `#1E3A5F`/`#0F766E`/`#B45309`/`#991B1B`/`#64748B` palette, `Not enough data yet` empty states, High-Demand & Most/Least Borrowed tables |
 | Personal Research Workspace (`/student/research`) & Save Actions (`/student/books/:id`, `/student/digital`) | P0/P1 | **Implemented** | Create/rename/delete private reading lists (`reading_lists` / `reading_list_items`), progress (`pages`/`percent`), notes, and `<SaveToReadingListDialog />` |
 | Honest APA & MLA Citation Export (`<CitationExportDialog />`) | P1 | **Implemented** | Generates APA & MLA entries strictly from persisted metadata, flags missing fields for manual entry without fabrication, Copy / `.txt` / `.md` export |
 | Explainable Recommendations & Interest Categories (`/student/recommendations`, `/student`) | P0 | **Implemented** | Interest category checkboxes saving directly to `profiles.interest_category_ids`, explicit rule-based `reason` per card, Dismiss (session) & Refresh controls, plus top-3 dashboard preview |
 | Phase 5 TypeScript, Production Build & Static CSS Scan (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 TypeScript/Vite build errors, `verify-phase5.mjs` passed `node --check`, static scan found 0 banned CSS patterns |
-| Live Phase 5 Verification (`scripts/verify-phase5.mjs`) | P0 | **Pending** | Awaits running `202612310008_analytics_and_recommendations.sql` in Supabase SQL Editor and running `node scripts/verify-phase5.mjs` |
+| Live Phase 5 Verification (`scripts/verify-phase5.mjs`) | P0 | **Tested** | All 11 assertions passed against Supabase (`get_library_analytics` counts/arrays & student rejection, private reading list persistence & librarian RLS isolation, `interest_category_ids` rule-based recommendations, cleanup) |
 
 ---
 
-## Pending Verification Before Phase 6
+## Phase 6 Implementation & Verification Matrix
 
-1. Run `supabase/migrations/202612310008_analytics_and_recommendations.sql` in the Supabase SQL Editor.
-2. Run `node scripts/verify-phase5.mjs` with `STUDENT_*` and `LIBRARIAN_*` env vars.
-3. Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) if browser inspection at `1440×900` and `390×844` is desired.
+| Item | Priority | Status | Notes / Verification Evidence |
+|---|---|---|---|
+| Admin Controls RPCs (`202612310009_admin_controls_and_hardening.sql`) | P0 | **Tested** | `admin_update_member_account` (self-lockout guard + `profile.updated_by_admin` audit log) & `admin_update_library_settings` (bounds validation + `settings.updated` audit log); verified via `scripts/verify-phase6.mjs` |
+| Admin Portal (`/admin/users`, `/admin/settings`, `/admin/locations`, `/admin/analytics`) | P0 | **Implemented** | Member directory edit + confirmation dialog, INR-to-paise editable policy form, tabbed Shelves/Categories/Departments console, shared analytics access |
+| Append-Only Audit Trail (`/admin/audit`, `/librarian/audit`) | P0/P1 | **Implemented** | Timezone-formatted timestamp, action/entity filters, search, expandable JSON metadata, zero edit/delete controls |
+| Open Library ISBN Autofill (`BookFormDialog.tsx`, `openLibraryService.ts`) | P1 | **Implemented** | Calls `https://openlibrary.org/isbn/{cleanIsbn}.json` with timeout, 404/network fallback, in-memory cache, and editable pre-save confirmation |
+| Public Landing (`/`) & Password Reset (`/reset-password`) | P0/P1 | **Implemented** | Crisp editorial `#FAF9F6` / `#1E3A5F` landing page (`LandingPage.tsx`) + `resetPasswordForEmail` / recovery update flow (`ResetPasswordPage.tsx`) |
+| Production Deployment Config & Documentation (`vercel.json`, `README.md`) | P0 | **Implemented** | SPA rewrite in `vercel.json`, full migration/env/demo/verification docs, honest P2 roadmap (Study-Seat Booking, Email/SMS, PWA) |
+| Phase 6 TypeScript, Build, CSS Ban & `service_role` Scan | P0 | **Tested** | Passed `npx tsc --noEmit`, `npm run build` (3375 modules), `node --check scripts/verify-phase6.mjs`, `CSS_BAN_HITS=0`, and `SERVICE_ROLE_HITS=0` across `src/` & `dist/` |
+| Live Phase 6 Verification (`scripts/verify-phase6.mjs`) | P0 | **Tested** | All 13 assertions passed against Supabase (Admin settings update + `settings.updated` log, Librarian & Student RPC denials, Admin self-demotion guard, Member account update + `profile.updated_by_admin` log, Student `audit_logs` RLS 0-row isolation, cleanup) |
 
 ---
 
-## Upcoming Phases (Not Started)
+## Production Deployment & Optional Interactive QA
 
-- **Phase 6:** Admin user/policy/location management, audit log viewer, deployment & end-to-end QA.
+1. Deploy Vite build (`dist`) via Vercel using [`vercel.json`](vercel.json) SPA rewrite (`VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` only).
+2. Add production `/reset-password` URL to Supabase Auth Redirect URLs.
+3. Optional: enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) to inspect live desktop (`1440×900`) and mobile (`390×844`) layouts in an active browser session.
+
+---
+
+## Future Extensions (P2 Roadmap — Out of Scope for v1)
+
+- Study-Seat Booking (`seat_booking_enabled` toggle stored in `library_settings`; seat reservation tables not implemented)
+- Automated Email & SMS overdue/hold reminders
+- Progressive Web App (PWA) offline read-only cache

@@ -43,6 +43,7 @@ export interface UpsertBookInput {
   category_id?: string | null
   tags: string[]
   authors: string[]
+  metadata_source?: string
 }
 
 export interface CopyInput {
@@ -271,7 +272,7 @@ export async function upsertBook(input: UpsertBookInput): Promise<string> {
     language: input.language.trim() || 'English',
     category_id: input.category_id || null,
     tags: input.tags,
-    metadata_source: 'manual',
+    metadata_source: input.metadata_source || 'manual',
   }
 
   let bookId = input.id

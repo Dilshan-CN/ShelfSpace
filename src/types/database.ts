@@ -511,3 +511,11 @@ export interface ReadingListItemDetail extends ReadingListItem {
     created_at: string
   } | null
 }
+
+export interface ProfileWithDepartment extends Profile {
+  department: Pick<Department, 'id' | 'name' | 'code'> | null
+}
+
+export interface AuditLogDetail extends AuditLog {
+  actor: Pick<Profile, 'id' | 'full_name' | 'member_code' | 'role' | 'email'> | null
+}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { upsertBook } from '@/services/catalogueService'
+import { lookupBookByIsbn } from '@/services/openLibraryService'
 import type { BookCatalogueSummary, Category } from '@/types/database'
 
 const bookSchema = z.object({
@@ -63,12 +64,18 @@ export function BookFormDialog({
   onSaved,
 }: BookFormDialogProps) {
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isbnLookupLoading, setIsbnLookupLoading] = useState(false)
+  const [isbnLookupNotice, setIsbnLookupNotice] = useState<string | null>(null)
+  const [isbnLookupError, setIsbnLookupError] = useState<string | null>(null)
+  const [metadataSource, setMetadataSource] = useState<string>('manual')
   const isEditing = Boolean(initialBook)
 
   const {
     register,
     handleSubmit,
     reset,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<BookFormValues>({
     resolver: zodResolver(bookSchema),
@@ -91,7 +98,10 @@ export function BookFormDialog({
   useEffect(() => {
     if (!open) return
     setSubmitError(null)
+    setIsbnLookupError(null)
+    setIsbnLookupNotice(null)
     if (initialBook) {
+      setMetadataSource(initialBook.metadata_source || 'manual')
       reset({
         title: initialBook.title,
         subtitle: initialBook.subtitle ?? '',
@@ -109,6 +119,7 @@ export function BookFormDialog({
         description: initialBook.description ?? '',
       })
     } else {
+      setMetadataSource('manual')
       reset({
         title: '',
         subtitle: '',
@@ -160,6 +171,7 @@ export function BookFormDialog({
         category_id: values.category_id || null,
         tags,
         authors,
+        metadata_source: metadataSource,
       })
 
       onSaved(bookId)
@@ -168,6 +180,52 @@ export function BookFormDialog({
       setSubmitError(
         err instanceof Error ? err.message : 'Unable to save book record.'
       )
+    }
+  }
+
+  async function handleIsbnAutofill() {
+    setIsbnLookupError(null)
+    setIsbnLookupNotice(null)
+    const rawIsbn = getValues('isbn13')?.trim() || getValues('isbn10')?.trim() || ''
+    if (!rawIsbn) {
+      setIsbnLookupError('Enter an ISBN-13 or ISBN-10 first, then click Autofill.')
+      return
+    }
+
+    setIsbnLookupLoading(true)
+    try {
+      const result = await lookupBookByIsbn(rawIsbn)
+      if (result.title) setValue('title', result.title, { shouldDirty: true })
+      if (result.subtitle) setValue('subtitle', result.subtitle, { shouldDirty: true })
+      if (result.authors.length > 0) {
+        setValue('authorsInput', result.authors.join(', '), { shouldDirty: true })
+      }
+      if (result.publisher) setValue('publisher', result.publisher, { shouldDirty: true })
+      if (result.publicationYear) {
+        setValue('publication_year', result.publicationYear, { shouldDirty: true })
+      }
+      if (result.edition) setValue('edition', result.edition, { shouldDirty: true })
+      if (result.language) setValue('language', result.language, { shouldDirty: true })
+      if (result.isbn13) setValue('isbn13', result.isbn13, { shouldDirty: true })
+      if (result.isbn10) setValue('isbn10', result.isbn10, { shouldDirty: true })
+      if (result.description && !getValues('description')) {
+        setValue('description', result.description, { shouldDirty: true })
+      }
+      if (result.subjects.length > 0 && !getValues('tagsInput')) {
+        setValue('tagsInput', result.subjects.join(', '), { shouldDirty: true })
+      }
+      setMetadataSource('open_library')
+      setIsbnLookupNotice(
+        'Populated available Open Library fields. Review and edit any details before saving.'
+      )
+    } catch (err) {
+      setIsbnLookupError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to fetch Open Library metadata. Continue manually.'
+      )
+    } finally {
+      setIsbnLookupLoading(false)
     }
   }
 
@@ -192,6 +250,26 @@ export function BookFormDialog({
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{submitError}</span>
+          </div>
+        ) : null}
+
+        {isbnLookupNotice ? (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>{isbnLookupNotice}</span>
+          </div>
+        ) : null}
+
+        {isbnLookupError ? (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs text-[#92400E]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>{isbnLookupError}</span>
           </div>
         ) : null}
 
@@ -262,12 +340,25 @@ export function BookFormDialog({
 
             <div className="space-y-1.5">
               <Label htmlFor="book-isbn13">ISBN-13</Label>
-              <Input
-                id="book-isbn13"
-                className="font-mono"
-                placeholder="9788190123402"
-                {...register('isbn13')}
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="book-isbn13"
+                  className="font-mono"
+                  placeholder="9788190123402"
+                  {...register('isbn13')}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isbnLookupLoading}
+                  onClick={() => void handleIsbnAutofill()}
+                  className="shrink-0"
+                >
+                  <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  {isbnLookupLoading ? 'Looking up...' : 'Autofill from ISBN'}
+                </Button>
+              </div>
               {errors.isbn13 ? (
                 <p className="text-xs text-[#991B1B]">{errors.isbn13.message}</p>
               ) : null}

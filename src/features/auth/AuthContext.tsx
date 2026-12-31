@@ -17,9 +17,11 @@ interface AuthContextValue {
   loading: boolean
   profileError: string | null
   isConfigured: boolean
+  isPasswordRecovery: boolean
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
+  clearPasswordRecovery: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -70,6 +72,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [profileError, setProfileError] = useState<string | null>(null)
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    return (
+      window.location.hash.includes('type=recovery') ||
+      window.location.search.includes('type=recovery')
+    )
+  })
 
   const loadProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) return
@@ -144,8 +153,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true)
+      }
       setSession(nextSession)
       if (nextSession?.user?.id) {
         setLoading(true)
@@ -204,6 +216,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null)
     setProfile(null)
     setProfileError(null)
+    setIsPasswordRecovery(false)
+  }, [])
+
+  const clearPasswordRecovery = useCallback(() => {
+    setIsPasswordRecovery(false)
   }, [])
 
   const value = useMemo<AuthContextValue>(
@@ -214,11 +231,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       profileError,
       isConfigured: isSupabaseConfigured,
+      isPasswordRecovery,
       signIn,
       signOut,
       refreshProfile,
+      clearPasswordRecovery,
     }),
-    [session, profile, loading, profileError, signIn, signOut, refreshProfile]
+    [
+      session,
+      profile,
+      loading,
+      profileError,
+      isPasswordRecovery,
+      signIn,
+      signOut,
+      refreshProfile,
+      clearPasswordRecovery,
+    ]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

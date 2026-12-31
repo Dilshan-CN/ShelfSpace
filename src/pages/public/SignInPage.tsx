@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -49,7 +50,7 @@ export function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#FAF9F6] px-4 py-8 sm:px-6">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <div className="flex items-center gap-2.5">
+        <Link to="/" className="flex items-center gap-2.5">
           <img
             src="/logo.svg"
             alt="ShelfSpace"
@@ -58,7 +59,7 @@ export function SignInPage() {
           <span className="font-editorial text-lg font-semibold text-[#111827]">
             ShelfSpace
           </span>
-        </div>
+        </Link>
         <span className="tabular-mono text-xs text-[#6B7280]">
           Campus Library System
         </span>
@@ -147,7 +148,15 @@ export function SignInPage() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="password">Password</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="password">Password</Label>
+                  <Link
+                    to="/reset-password"
+                    className="text-xs font-medium text-[#1E3A5F] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <Lock
                     className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#6B7280]"

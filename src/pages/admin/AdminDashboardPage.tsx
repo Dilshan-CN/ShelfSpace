@@ -28,9 +28,14 @@ export function AdminDashboardPage() {
     <AppShell
       title="System Overview"
       primaryAction={
-        <Button asChild size="sm">
-          <Link to="/admin/settings">Library Policy</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/analytics">Library Insights</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link to="/admin/settings">Library Policy</Link>
+          </Button>
+        </div>
       }
     >
       {summaryQuery.isLoading ? (
@@ -234,11 +239,16 @@ export function AdminDashboardPage() {
           </div>
 
           <Card>
-            <CardHeader className="border-b border-[#E5E7EB]">
-              <CardTitle>Recent Audit Trail</CardTitle>
-              <CardDescription>
-                Append-only operational and security events
-              </CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between border-b border-[#E5E7EB]">
+              <div>
+                <CardTitle>Recent Audit Trail</CardTitle>
+                <CardDescription>
+                  Append-only operational and security events
+                </CardDescription>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/admin/audit">View All</Link>
+              </Button>
             </CardHeader>
             <CardContent className="pt-4">
               {summaryQuery.data.recentAuditLogs.length === 0 ? (
