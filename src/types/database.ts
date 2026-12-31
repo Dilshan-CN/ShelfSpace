@@ -376,3 +376,48 @@ export interface ResolvedCopyResult {
     } | null
   } | null
 }
+
+export interface MyReservationPosition {
+  id: string
+  book_id: string
+  book_title: string
+  status: ReservationStatus
+  queue_position: number | null
+  allocated_copy_id: string | null
+  allocated_accession_number: string | null
+  created_at: string
+  ready_at: string | null
+  pickup_deadline: string | null
+}
+
+export interface ReservationDetail extends Reservation {
+  book: Pick<Book, 'id' | 'title' | 'isbn13'> | null
+  requester: Pick<
+    Profile,
+    'id' | 'full_name' | 'member_code' | 'email'
+  > | null
+  allocated_copy: Pick<BookCopy, 'id' | 'accession_number' | 'status'> | null
+}
+
+export interface FineDetail extends Fine {
+  member: Pick<
+    Profile,
+    'id' | 'full_name' | 'member_code' | 'email'
+  > | null
+  loan: {
+    id: string
+    issued_at: string
+    due_at: string
+    returned_at: string | null
+    copy: {
+      accession_number: string
+      book: Pick<Book, 'id' | 'title'> | null
+    } | null
+  } | null
+}
+
+export interface DigitalResourceDetail extends DigitalResource {
+  category: Pick<Category, 'id' | 'name'> | null
+  department: Pick<Department, 'id' | 'name' | 'code'> | null
+  book: Pick<Book, 'id' | 'title'> | null
+}

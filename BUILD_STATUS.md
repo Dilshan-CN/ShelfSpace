@@ -1,7 +1,7 @@
 # ShelfSpace — Build Status
 
-**Last updated:** Phase 3 implementation complete (awaiting live SQL migration + `verify-phase3.mjs`)  
-**Current phase:** Phase 3 — Smart Shelf Navigation & QR-Assisted Circulation
+**Last updated:** Phase 4 implementation complete (awaiting live SQL migration + `verify-phase4.mjs`)  
+**Current phase:** Phase 4 — Reservation Queue, Fines Management, Digital Library & Notifications
 
 ---
 
@@ -39,25 +39,40 @@
 
 | Item | Priority | Status | Notes / Verification Evidence |
 |---|---|---|---|
-| Shelf Map Coordinate Backfill & `resolve_copy_by_token` RPC (`202612310006_shelf_map_and_qr_rpc.sql`) | P0/P1 | **Implemented** | Idempotent coordinate backfill for all 8 seeded shelves; staff-only `SECURITY DEFINER` RPC matching `qr_token` or normalized `accession_number`; awaiting live `verify-phase3.mjs` |
+| Shelf Map Coordinate Backfill & `resolve_copy_by_token` RPC (`202612310006_shelf_map_and_qr_rpc.sql`) | P0/P1 | **Tested** | Idempotent coordinate backfill for all 8 seeded shelves; staff-only `SECURITY DEFINER` RPC matching `qr_token` or normalized `accession_number`; verified via `scripts/verify-phase3.mjs` |
 | Smart Shelf SVG Floor Plan (`<SmartShelfMap />`) & Interactive Copy Toggle (`/student/books/:id`) | P1 | **Implemented** | Architectural Floor 1 & Floor 2 SVG blueprints (`#FFFFFF`, `#E5E7EB`, `#F3F4F6`, `#1E3A5F` target highlight), step-by-step text directions, multi-copy switcher, `Location not configured` fallback |
 | QR Label Generation (`qrcode`, `<QrLabelDialog />` on `/librarian/books/:id`) | P0 | **Implemented** | Encodes ONLY opaque `qr_token`; renders accession, title, and shelf code with **Download PNG** and **Print Label** |
 | Browser QR Scanner (`@zxing/browser`, `<QrScannerPanel />` on `/librarian/circulation`) | P1 | **Implemented** | Toggleable camera scanner + manual lookup fallback; routes `available`/`reserved` to Issue tab, `on_loan` to Return tab, blocks `maintenance`/`lost`/`withdrawn`/unknown; cleans up camera tracks on unmount/stop |
-| Phase 3 TypeScript & Production Build (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 errors (`vite build` succeeded in 1.34s; static CSS scan passed with 0 banned patterns) |
-| Live Phase 3 Verification (`scripts/verify-phase3.mjs`) | P0 | **Pending** | Awaiting execution of `202612310006_shelf_map_and_qr_rpc.sql` and `node scripts/verify-phase3.mjs` |
+| Phase 3 TypeScript & Production Build (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 errors (`vite build` succeeded cleanly) |
+| Live Phase 3 Verification (`scripts/verify-phase3.mjs`) | P0 | **Tested** | All 7 assertions passed against Supabase (shelf coordinates, `qr_token` lookup, `accession_number` lookup, unknown token `null`, student rejection) |
 
 ---
 
-## Pending Verification Before Phase 4
+## Phase 4 Implementation & Verification Matrix
 
-1. Run `supabase/migrations/202612310006_shelf_map_and_qr_rpc.sql` in the Supabase SQL Editor.
-2. Run `node scripts/verify-phase3.mjs` with `STUDENT_*` and `LIBRARIAN_*` env vars.
+| Item | Priority | Status | Notes / Verification Evidence |
+|---|---|---|---|
+| Reservation Queue RPCs & Upgraded Circulation (`202612310007_reservations_fines_digital.sql`) | P0/P1 | **Implemented** | `_allocate_copy_to_next_hold`, `expire_reservations`, `place_reservation`, `cancel_reservation`, `get_my_reservation_positions`, upgraded `return_copy` & `issue_copy`; awaiting `verify-phase4.mjs` |
+| Fines Settlement & Waiver RPCs (`mark_fine_paid`, `waive_fine`) | P0 | **Implemented** | Staff-only `FOR UPDATE` locking, required waiver reason, `audit_logs` + `notifications`; awaiting `verify-phase4.mjs` |
+| Realtime Publication on `notifications` | P1 | **Implemented** | Added `public.notifications` to `supabase_realtime` publication and scoped client channel in `AppShell.tsx` |
+| Student Reservations & Book Reserve (`/student/books/:id`, `/student/reservations`) | P0/P1 | **Implemented** | Reserve button when `available_copies === 0`, FIFO `#` queue position, ready pickup deadline, confirmation cancel dialog |
+| Student & Librarian Fines (`/student/fines`, `/librarian/fines`) | P0 | **Implemented** | INR currency formatting (`tabular-nums`), offline desk notice, payment recording & audited waiver dialogs |
+| Digital Library Upload & Signed PDF Viewer (`/librarian/digital`, `/student/digital`) | P0 | **Implemented** | Enforces `resources/{resource_id}/{filename}.pdf` private bucket upload, license notes, `all_members`/`department`/`staff_only` access, 300s signed URL modal + New Tab fallback |
+| In-App Notifications & Realtime Unread Badge (`/student/notifications`, `/librarian/notifications`, `AppShell.tsx`) | P0/P1 | **Implemented** | Topbar unread badge + scoped Realtime invalidation + mark-read / mark-all-read |
+| Phase 4 TypeScript & Production Build (`tsc --noEmit`, `npm run build`) | P0 | **Tested** | Passed with 0 errors (`vite build` succeeded in 1.26s; static CSS scan passed with 0 banned patterns) |
+| Live Phase 4 Verification (`scripts/verify-phase4.mjs`) | P0 | **Pending** | Awaiting execution of `202612310007_reservations_fines_digital.sql` and `node scripts/verify-phase4.mjs` |
+
+---
+
+## Pending Verification Before Phase 5
+
+1. Run `supabase/migrations/202612310007_reservations_fines_digital.sql` in the Supabase SQL Editor.
+2. Run `node scripts/verify-phase4.mjs` with `STUDENT_*` and `LIBRARIAN_*` env vars.
 3. Enable Chrome remote debugging (`chrome://inspect/#remote-debugging`) if browser inspection at `1440×900` and `390×844` is desired.
 
 ---
 
 ## Upcoming Phases (Not Started)
 
-- **Phase 4:** Reservation Queue (FIFO placement, auto-allocation on return, hold expiry), Fines management & waivers, Digital Library (PDF upload & protected signed-URL viewer), Notifications.
 - **Phase 5:** Library Intelligence analytics, Personal Research Workspace & APA/MLA citation export, explainable recommendations.
-- **Phase 6:** Admin user/policy/location management, audit log viewer, Realtime updates, final deployment & end-to-end QA.
+- **Phase 6:** Admin user/policy/location management, audit log viewer, deployment & end-to-end QA.

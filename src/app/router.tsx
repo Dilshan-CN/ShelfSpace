@@ -1,12 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import {
-  Bell,
-  Clock,
-  FileText,
-  IndianRupee,
-  ShieldCheck,
-  Users,
-} from 'lucide-react'
+import { ShieldCheck, Users } from 'lucide-react'
 import {
   ProtectedRoute,
   PublicOnlyRoute,
@@ -18,12 +11,19 @@ import { StudentDashboardPage } from '@/pages/student/StudentDashboardPage'
 import { StudentCataloguePage } from '@/pages/student/StudentCataloguePage'
 import { StudentBookDetailPage } from '@/pages/student/StudentBookDetailPage'
 import { StudentLoansPage } from '@/pages/student/StudentLoansPage'
+import { StudentReservationsPage } from '@/pages/student/StudentReservationsPage'
+import { StudentFinesPage } from '@/pages/student/StudentFinesPage'
+import { StudentDigitalLibraryPage } from '@/pages/student/StudentDigitalLibraryPage'
 import { LibrarianDashboardPage } from '@/pages/librarian/LibrarianDashboardPage'
 import { LibrarianCataloguePage } from '@/pages/librarian/LibrarianCataloguePage'
 import { LibrarianBookDetailPage } from '@/pages/librarian/LibrarianBookDetailPage'
 import { LibrarianCirculationPage } from '@/pages/librarian/LibrarianCirculationPage'
+import { LibrarianReservationsPage } from '@/pages/librarian/LibrarianReservationsPage'
+import { LibrarianFinesPage } from '@/pages/librarian/LibrarianFinesPage'
+import { LibrarianDigitalLibraryPage } from '@/pages/librarian/LibrarianDigitalLibraryPage'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
 import { ShelvesDirectoryPage } from '@/pages/shared/ShelvesDirectoryPage'
+import { NotificationsPage } from '@/pages/shared/NotificationsPage'
 import { LibraryPolicyPage } from '@/pages/admin/LibraryPolicyPage'
 import { PhaseModulePage } from '@/pages/shared/PhaseModulePage'
 
@@ -47,39 +47,16 @@ export function AppRouter() {
           <Route path="/student/loans" element={<StudentLoansPage />} />
           <Route
             path="/student/reservations"
-            element={
-              <PhaseModulePage
-                title="My Queue"
-                description="FIFO reservation queue positions and ready-for-pickup holds."
-                table="reservations"
-                icon={Clock}
-                phaseLabel="Phase 3"
-              />
-            }
+            element={<StudentReservationsPage />}
           />
+          <Route path="/student/fines" element={<StudentFinesPage />} />
           <Route
             path="/student/digital"
-            element={
-              <PhaseModulePage
-                title="Digital Library"
-                description="Authorized PDFs and external open-access learning materials."
-                table="digital_resources"
-                icon={FileText}
-                phaseLabel="Phase 4"
-              />
-            }
+            element={<StudentDigitalLibraryPage />}
           />
           <Route
             path="/student/notifications"
-            element={
-              <PhaseModulePage
-                title="Notifications"
-                description="Loan confirmations, hold pickup deadlines, and library alerts."
-                table="notifications"
-                icon={Bell}
-                phaseLabel="Phase 3"
-              />
-            }
+            element={<NotificationsPage />}
           />
         </Route>
 
@@ -100,31 +77,17 @@ export function AppRouter() {
           />
           <Route
             path="/librarian/reservations"
-            element={
-              <PhaseModulePage
-                title="Reservation Queue"
-                description="Manage active hold queues, pickup windows, and hold expiry."
-                table="reservations"
-                icon={Clock}
-                phaseLabel="Phase 3"
-              />
-            }
+            element={<LibrarianReservationsPage />}
+          />
+          <Route path="/librarian/shelves" element={<ShelvesDirectoryPage />} />
+          <Route path="/librarian/fines" element={<LibrarianFinesPage />} />
+          <Route
+            path="/librarian/digital"
+            element={<LibrarianDigitalLibraryPage />}
           />
           <Route
-            path="/librarian/shelves"
-            element={<ShelvesDirectoryPage />}
-          />
-          <Route
-            path="/librarian/fines"
-            element={
-              <PhaseModulePage
-                title="Fines"
-                description="Review overdue assessments, offline settlements, and audited waivers."
-                table="fines"
-                icon={IndianRupee}
-                phaseLabel="Phase 3"
-              />
-            }
+            path="/librarian/notifications"
+            element={<NotificationsPage />}
           />
         </Route>
 

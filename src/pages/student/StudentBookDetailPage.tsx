@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, MapPin } from 'lucide-react'
+import { ArrowLeft, BookOpen, CheckCircle2, Clock, MapPin } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,11 +16,16 @@ import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { DashboardSkeleton } from '@/components/feedback/PageSkeleton'
 import { SmartShelfMap } from '@/features/shelf-navigation/SmartShelfMap'
+import { useAuth } from '@/features/auth/AuthContext'
 import {
   fetchBookCopies,
   fetchBookDetail,
   fetchShelves,
 } from '@/services/catalogueService'
+import {
+  fetchMyReservationPositions,
+  placeReservationRpc,
+} from '@/services/reservationService'
 import { cn } from '@/lib/utils'
 import type { BookCopyWithShelf, CopyStatus } from '@/types/database'
 
@@ -73,7 +78,12 @@ function pickInitialCopy(copies: BookCopyWithShelf[]): BookCopyWithShelf | null 
 
 export function StudentBookDetailPage() {
   const { id } = useParams<{ id: string }>()
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
   const [selectedCopyId, setSelectedCopyId] = useState<string | null>(null)
+  const [reserving, setReserving] = useState(false)
+  const [reserveFeedback, setReserveFeedback] = useState<string | null>(null)
+  const [reserveError, setReserveError] = useState<string | null>(null)
 
   const bookQuery = useQuery({
     queryKey: ['student-book-detail', id],
@@ -91,6 +101,41 @@ export function StudentBookDetailPage() {
     queryKey: ['shelves-active'],
     queryFn: fetchShelves,
   })
+
+  const myReservationsQuery = useQuery({
+    queryKey: ['student-reservations-active', user?.id],
+    queryFn: fetchMyReservationPositions,
+    enabled: Boolean(user?.id),
+  })
+
+  const existingHold = (myReservationsQuery.data ?? []).find(
+    (r) => r.book_id === id
+  )
+
+  async function handleReserveTitle() {
+    if (!id) return
+    setReserving(true)
+    setReserveError(null)
+    setReserveFeedback(null)
+    try {
+      const res = await placeReservationRpc(id)
+      setReserveFeedback(
+        `Reservation placed. You are #${res.queue_position} in the queue for "${res.book_title}".`
+      )
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['student-reservations-active'] }),
+        queryClient.invalidateQueries({ queryKey: ['student-book-detail', id] }),
+        queryClient.invalidateQueries({ queryKey: ['student-dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['unread-notifications-count'] }),
+      ])
+    } catch (err) {
+      setReserveError(
+        err instanceof Error ? err.message : 'Unable to reserve this title.'
+      )
+    } finally {
+      setReserving(false)
+    }
+  }
 
   const copies = copiesQuery.data ?? []
 
@@ -158,23 +203,66 @@ export function StudentBookDetailPage() {
                       By {bookQuery.data.author_names_text || 'Author not listed'}
                     </p>
                   </div>
-                  <StatusBadge
-                    tone={
-                      bookQuery.data.available_copies > 0
-                        ? 'available'
-                        : 'on_loan'
-                    }
-                    label={
-                      bookQuery.data.available_copies > 0
-                        ? `${bookQuery.data.available_copies} of ${bookQuery.data.total_copies} available`
-                        : 'No copies currently available'
-                    }
-                    mono
-                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge
+                      tone={
+                        bookQuery.data.available_copies > 0
+                          ? 'available'
+                          : 'on_loan'
+                      }
+                      label={
+                        bookQuery.data.available_copies > 0
+                          ? `${bookQuery.data.available_copies} of ${bookQuery.data.total_copies} available`
+                          : 'No copies currently available'
+                      }
+                      mono
+                    />
+                    {existingHold ? (
+                      <Button asChild variant="outline" size="sm">
+                        <Link to="/student/reservations">
+                          <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          {existingHold.status === 'ready'
+                            ? 'Hold Ready for Pickup'
+                            : `In Queue (#${existingHold.queue_position ?? '—'})`}
+                        </Link>
+                      </Button>
+                    ) : bookQuery.data.available_copies === 0 &&
+                      bookQuery.data.total_copies > 0 ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={reserving}
+                        onClick={() => void handleReserveTitle()}
+                      >
+                        <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        {reserving ? 'Reserving...' : 'Reserve Title'}
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </CardHeader>
 
               <CardContent className="space-y-4 pt-4">
+                {reserveFeedback ? (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2 rounded-md border border-[#A7F3D0] bg-[#ECFDF5] p-3 text-xs text-[#065F46]"
+                  >
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                    <span>{reserveFeedback}</span>
+                  </div>
+                ) : null}
+
+                {reserveError ? (
+                  <ErrorState
+                    title="Reservation blocked"
+                    message={reserveError}
+                  />
+                ) : null}
+
                 {bookQuery.data.description ? (
                   <p className="text-sm leading-relaxed text-[#374151]">
                     {bookQuery.data.description}

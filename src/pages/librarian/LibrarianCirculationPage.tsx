@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -32,6 +33,7 @@ import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { EmptyState } from '@/components/feedback/EmptyState'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { DashboardSkeleton } from '@/components/feedback/PageSkeleton'
+import { getSupabaseClient } from '@/lib/supabase'
 import { QrScannerPanel } from '@/features/qr/QrScannerPanel'
 import {
   fetchCirculationLoans,
@@ -56,6 +58,7 @@ type DeskTab = 'issue' | 'return'
 
 export function LibrarianCirculationPage() {
   const queryClient = useQueryClient()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [activeTab, setActiveTab] = useState<DeskTab>('issue')
 
   // Issue state
@@ -256,6 +259,43 @@ export function LibrarianCirculationPage() {
       setResolvingQr(false)
     }
   }, [])
+
+  useEffect(() => {
+    const accessionParam = searchParams.get('accession')
+    const borrowerParam = searchParams.get('borrower')
+    if (!accessionParam && !borrowerParam) return
+
+    let cancelled = false
+    async function prefillHoldIssue() {
+      if (accessionParam) {
+        await handleResolveIdentifier(accessionParam)
+      }
+      if (borrowerParam && !cancelled) {
+        const supabase = getSupabaseClient()
+        const { data } = await supabase
+          .from('profiles')
+          .select('id, full_name, member_code, email, role, status')
+          .eq('id', borrowerParam)
+          .maybeSingle()
+        if (data && !cancelled) {
+          setSelectedMember(
+            data as Pick<
+              Profile,
+              'id' | 'full_name' | 'member_code' | 'email' | 'role' | 'status'
+            >
+          )
+        }
+      }
+      if (!cancelled) {
+        setSearchParams({}, { replace: true })
+      }
+    }
+
+    void prefillHoldIssue()
+    return () => {
+      cancelled = true
+    }
+  }, [handleResolveIdentifier, searchParams, setSearchParams])
 
   async function handleConfirmIssue() {
     if (!selectedCopy || !selectedMember) return

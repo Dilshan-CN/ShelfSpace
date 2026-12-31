@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftRight,
   Bell,
@@ -23,6 +24,8 @@ import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { getPortalLabel, useAuth } from '@/features/auth/AuthContext'
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchUnreadNotificationsCount } from '@/services/notificationService'
 import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types/database'
 
@@ -39,6 +42,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Explore Catalogue', to: '/student/catalogue', icon: BookOpen },
     { label: 'My Loans', to: '/student/loans', icon: ArrowLeftRight },
     { label: 'My Queue', to: '/student/reservations', icon: Clock },
+    { label: 'My Fines', to: '/student/fines', icon: IndianRupee },
     { label: 'Digital Library', to: '/student/digital', icon: FileText },
     { label: 'Notifications', to: '/student/notifications', icon: Bell },
   ],
@@ -47,8 +51,10 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Catalogue & Copies', to: '/librarian/catalogue', icon: BookPlus },
     { label: 'Issue & Return', to: '/librarian/circulation', icon: ArrowLeftRight },
     { label: 'Reservation Queue', to: '/librarian/reservations', icon: Clock },
-    { label: 'Shelf Directory', to: '/librarian/shelves', icon: MapPin },
     { label: 'Fines', to: '/librarian/fines', icon: IndianRupee },
+    { label: 'Digital Library', to: '/librarian/digital', icon: FileText },
+    { label: 'Shelf Directory', to: '/librarian/shelves', icon: MapPin },
+    { label: 'Notifications', to: '/librarian/notifications', icon: Bell },
   ],
   admin: [
     { label: 'System Overview', to: '/admin', icon: LayoutDashboard, end: true },
@@ -66,7 +72,8 @@ interface AppShellProps {
 }
 
 export function AppShell({ title, primaryAction, children }: AppShellProps) {
-  const { profile, signOut } = useAuth()
+  const { user, profile, signOut } = useAuth()
+  const queryClient = useQueryClient()
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
@@ -74,9 +81,52 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
     setDrawerOpen(false)
   }, [location.pathname])
 
+  const unreadQuery = useQuery({
+    queryKey: ['unread-notifications-count', user?.id],
+    queryFn: () => fetchUnreadNotificationsCount(user!.id),
+    enabled: Boolean(user?.id && isSupabaseConfigured),
+  })
+
+  // Scoped Realtime subscription for live unread notification badge
+  useEffect(() => {
+    if (!user?.id || !isSupabaseConfigured) return
+    const supabase = getSupabaseClient()
+    const channel = supabase
+      .channel(`notifications-badge-${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `recipient_id=eq.${user.id}`,
+        },
+        () => {
+          void queryClient.invalidateQueries({
+            queryKey: ['unread-notifications-count', user.id],
+          })
+          void queryClient.invalidateQueries({
+            queryKey: ['notifications-list', user.id],
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      void supabase.removeChannel(channel)
+    }
+  }, [queryClient, user?.id])
+
   const role: UserRole = profile?.role ?? 'student'
   const navItems = ROLE_NAV_ITEMS[role]
   const portalLabel = getPortalLabel(role)
+  const notificationsPath =
+    role === 'librarian'
+      ? '/librarian/notifications'
+      : role === 'student'
+        ? '/student/notifications'
+        : null
+  const unreadCount = unreadQuery.data ?? 0
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white">
@@ -212,9 +262,23 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
               {title}
             </h1>
           </div>
-          {primaryAction ? (
-            <div className="ml-4 shrink-0">{primaryAction}</div>
-          ) : null}
+          <div className="ml-4 flex shrink-0 items-center gap-2.5">
+            {notificationsPath ? (
+              <Link
+                to={notificationsPath}
+                aria-label={`Notifications (${unreadCount} unread)`}
+                className="relative inline-flex h-9 items-center gap-1.5 rounded-md border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#374151] transition-colors hover:bg-[#FAF9F6] hover:text-[#111827]"
+              >
+                <Bell className="h-4 w-4" strokeWidth={1.75} />
+                {unreadCount > 0 ? (
+                  <span className="tabular-mono rounded bg-[#1E3A5F] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
+            {primaryAction ? <div>{primaryAction}</div> : null}
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
