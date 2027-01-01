@@ -33,6 +33,7 @@ import { LibraryPolicyPage } from '@/pages/admin/LibraryPolicyPage'
 import { ShelvesDirectoryPage } from '@/pages/shared/ShelvesDirectoryPage'
 import { NotificationsPage } from '@/pages/shared/NotificationsPage'
 import { AuditLogsPage } from '@/pages/shared/AuditLogsPage'
+import { FolioPage } from '@/pages/shared/FolioPage'
 
 export function AppRouter() {
   return (
@@ -50,6 +51,7 @@ export function AppRouter() {
         {/* Student Portal */}
         <Route element={<ProtectedRoute allowedRoles={['student']} />}>
           <Route path="/student" element={<StudentDashboardPage />} />
+          <Route path="/student/folio" element={<FolioPage />} />
           <Route path="/student/catalogue" element={<StudentCataloguePage />} />
           <Route path="/student/books/:id" element={<StudentBookDetailPage />} />
           <Route path="/student/loans" element={<StudentLoansPage />} />
@@ -113,10 +115,11 @@ export function AppRouter() {
           />
         </Route>
 
-        {/* Analytics shared by Librarian and Admin */}
+        {/* Analytics and Folio AI shared by Librarian and Admin */}
         <Route
           element={<ProtectedRoute allowedRoles={['librarian', 'admin']} />}
         >
+          <Route path="/librarian/folio" element={<FolioPage />} />
           <Route
             path="/librarian/analytics"
             element={<LibrarianAnalyticsPage />}

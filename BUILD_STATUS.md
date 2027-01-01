@@ -106,6 +106,16 @@
 
 ---
 
+## Folio AI Assistant (Vercel Serverless + `gemini-2.5-flash`)
+
+| Item | Priority | Status | Notes / Verification Evidence |
+|---|---|---|---|
+| Serverless Function (`api/chat.ts`, `vercel.json`, `.env.example`) | P1 | **Implemented** | Verifies caller JWT (`auth.getUser` + active `profiles`), enforces RLS via user-scoped anon client, grounds on Student or Staff context, calls `gemini-2.5-flash` using server-only `GEMINI_API_KEY` (`401`/`403`/`429`/`503` handling); `vercel.json` excludes `/api/*` from SPA rewrite |
+| Slide-Over Drawer & Topbar Trigger (`FolioDrawer.tsx`, `AppShell.tsx`) | P1 | **Implemented** | Editorial `#FFFFFF` / `#FAF9F6` / `#1E3A5F` right drawer (`420px`), **Ask Folio** button on Student, Librarian, and Admin portals, 3 starter prompts per portal, Clear Conversation, loading/error states |
+| Folio Build, CSS Ban, `GEMINI_API_KEY` & `service_role` Leak Scan | P0 | **Tested** | Passed `npx tsc --noEmit`, `npx tsc -p tsconfig.node.json --noEmit`, `npm run build` (`3385` modules), `CSS_BAN_HITS=0`, and `SECRET_LEAK_HITS=0` across `src/` & `dist/` |
+
+---
+
 ## Production Deployment & Optional Interactive QA
 
 1. Deploy Vite build (`dist`) via Vercel using [`vercel.json`](vercel.json) SPA rewrite (`VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` only).

@@ -61,10 +61,96 @@ function hashString(input: string): number {
   return hash >>> 0
 }
 
+class SampledRouteCurve extends THREE.Curve<THREE.Vector3> {
+  private readonly pts: THREE.Vector3[]
+  private readonly cumDist: number[]
+  private readonly totalLen: number
+  private readonly _p1 = new THREE.Vector3()
+  private readonly _p2 = new THREE.Vector3()
+
+  constructor(points: THREE.Vector3[]) {
+    super()
+    this.pts = points
+    this.cumDist = [0]
+    let sum = 0
+    for (let i = 1; i < points.length; i++) {
+      sum += points[i].distanceTo(points[i - 1])
+      this.cumDist.push(sum)
+    }
+    this.totalLen = sum
+  }
+
+  override getLength(): number {
+    return this.totalLen
+  }
+
+  override getPoint(
+    t: number,
+    optionalTarget = new THREE.Vector3()
+  ): THREE.Vector3 {
+    if (this.pts.length === 0) return optionalTarget.set(0, 0, 0)
+    if (this.pts.length === 1 || this.totalLen <= 1e-6) {
+      return optionalTarget.copy(this.pts[0])
+    }
+
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0))
+    const targetDist = clamped * this.totalLen
+
+    let lo = 0
+    let hi = this.cumDist.length - 1
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.cumDist[mid] <= targetDist) lo = mid
+      else hi = mid
+    }
+
+    const d0 = this.cumDist[lo]
+    const d1 = this.cumDist[hi]
+    const segLen = d1 - d0
+    const alpha =
+      segLen > 1e-7
+        ? Math.max(0, Math.min(1, (targetDist - d0) / segLen))
+        : 0
+
+    return optionalTarget.lerpVectors(this.pts[lo], this.pts[hi], alpha)
+  }
+
+  override getPointAt(
+    u: number,
+    optionalTarget = new THREE.Vector3()
+  ): THREE.Vector3 {
+    return this.getPoint(u, optionalTarget)
+  }
+
+  override getTangent(
+    t: number,
+    optionalTarget = new THREE.Vector3()
+  ): THREE.Vector3 {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0))
+    const eps = 0.0025
+    const t1 = Math.max(0, clamped - eps)
+    const t2 = Math.min(1, clamped + eps)
+    this.getPoint(t1, this._p1)
+    this.getPoint(t2, this._p2)
+    const diff = optionalTarget.subVectors(this._p2, this._p1)
+    if (diff.lengthSq() <= 1e-10) {
+      return optionalTarget.set(0, 0, 1)
+    }
+    return diff.normalize()
+  }
+
+  override getTangentAt(
+    u: number,
+    optionalTarget = new THREE.Vector3()
+  ): THREE.Vector3 {
+    return this.getTangent(u, optionalTarget)
+  }
+}
+
 function buildRoundedRouteCurve(
   waypoints: Point2D[],
   yHeight: number
-): THREE.CurvePath<THREE.Vector3> | null {
+): THREE.Curve<THREE.Vector3> | null {
   const deduped: Point2D[] = []
   for (const pt of waypoints) {
     const last = deduped[deduped.length - 1]
@@ -74,12 +160,20 @@ function buildRoundedRouteCurve(
   }
   if (deduped.length < 2) return null
 
-  const curvePath = new THREE.CurvePath<THREE.Vector3>()
   const toVec = (p: Point2D) => new THREE.Vector3(p.x, yHeight, p.z)
+  const sampled: THREE.Vector3[] = []
+  const pushPoint = (vec: THREE.Vector3) => {
+    const prev = sampled[sampled.length - 1]
+    if (!prev || prev.distanceToSquared(vec) > 1e-5) {
+      sampled.push(vec)
+    }
+  }
+
+  pushPoint(toVec(deduped[0]))
 
   if (deduped.length === 2) {
-    curvePath.add(new THREE.LineCurve3(toVec(deduped[0]), toVec(deduped[1])))
-    return curvePath
+    pushPoint(toVec(deduped[1]))
+    return sampled.length >= 2 ? new SampledRouteCurve(sampled) : null
   }
 
   let cursor = deduped[0]
@@ -97,7 +191,7 @@ function buildRoundedRouteCurve(
     const outLen = Math.hypot(outDx, outDz)
 
     if (inLen < 0.04 || outLen < 0.04) {
-      curvePath.add(new THREE.LineCurve3(toVec(cursor), toVec(curr)))
+      pushPoint(toVec(curr))
       cursor = curr
       continue
     }
@@ -112,25 +206,24 @@ function buildRoundedRouteCurve(
       z: curr.z + (outDz / outLen) * r,
     }
 
-    if (Math.hypot(enterPt.x - cursor.x, enterPt.z - cursor.z) > 0.01) {
-      curvePath.add(new THREE.LineCurve3(toVec(cursor), toVec(enterPt)))
-    }
-    curvePath.add(
-      new THREE.QuadraticBezierCurve3(
-        toVec(enterPt),
-        toVec(curr),
-        toVec(exitPt)
-      )
+    pushPoint(toVec(enterPt))
+    const corner = new THREE.QuadraticBezierCurve3(
+      toVec(enterPt),
+      toVec(curr),
+      toVec(exitPt)
     )
+    for (const pt of corner.getPoints(10)) {
+      pushPoint(pt)
+    }
     cursor = exitPt
   }
 
   const endPt = deduped[deduped.length - 1]
-  if (Math.hypot(endPt.x - cursor.x, endPt.z - cursor.z) > 0.01) {
-    curvePath.add(new THREE.LineCurve3(toVec(cursor), toVec(endPt)))
-  }
+  pushPoint(toVec(endPt))
 
-  return curvePath.curves.length > 0 ? curvePath : null
+  if (sampled.length < 2) return null
+  const curve = new SampledRouteCurve(sampled)
+  return curve.getLength() > 0.02 ? curve : null
 }
 
 function buildNavigationPuck() {
@@ -416,8 +509,8 @@ export const SmartShelfMap3D = forwardRef<
     shelfAnchors: Array<{ id: string; pos: THREE.Vector3 }>
     tableAnchors: Array<{ code: string; pos: THREE.Vector3 }>
     puck: ReturnType<typeof buildNavigationPuck>
-    routeCurve: THREE.CurvePath<THREE.Vector3> | null
-    guideCurve: THREE.CurvePath<THREE.Vector3> | null
+    routeCurve: THREE.Curve<THREE.Vector3> | null
+    guideCurve: THREE.Curve<THREE.Vector3> | null
     chevrons: Array<{ mesh: THREE.Mesh; offset: number }>
     puckTotalLen: number
     puckDist: number

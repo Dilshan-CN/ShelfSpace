@@ -9,6 +9,7 @@ It coordinates three portals (`student`, `librarian`, and `admin`) across physic
 ## Architecture Overview
 
 - **Frontend:** Vite + React 19 + TypeScript (`strict`, `noUnusedLocals`) + Tailwind CSS v4 + Radix Dialog + Lucide React + Recharts + `@zxing/browser` + `qrcode`.
+- **AI Assistant (Folio):** Grounded `gemini-2.5-flash` Vercel Serverless Function (`api/chat.ts`, also served locally during `npm run dev` via `vite.config.ts`) invoked by `<FolioDrawer />` with caller Supabase JWT + RLS isolation (uses server-side `GEMINI_API_KEY` only — never exposed in Vite browser bundles).
 - **State & Networking:** TanStack Query v5 + Supabase JS client (`src/lib/supabase.ts`, anon key only — never embeds `service_role`).
 - **Database & Security:** PostgreSQL 15+ on Supabase with RLS enabled on all 17 core tables, non-recursive `SECURITY DEFINER` role helpers (`public.current_user_role()`, `public.is_active_staff()`, `public.is_active_admin()`), `SELECT ... FOR UPDATE` transactional RPCs for circulation/reservations/fines/admin updates, append-only `audit_logs`, and private Storage bucket (`digital-resources`).
 - **External ISBN Lookup:** Optional client-side Open Library lookup (`https://openlibrary.org/isbn/{cleanIsbn}.json`) with timeout, 404 fallback, and in-memory cache; librarians confirm/edit every field before saving.
@@ -22,6 +23,9 @@ Copy `.env.example` to `.env.local` for local development (never commit `.env.lo
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_ANON_KEY=your-public-anon-key
+
+# Server-side Vercel Serverless Function secret for api/chat.ts ONLY (NEVER VITE_*)
+GEMINI_API_KEY=
 ```
 
 ---
@@ -94,13 +98,13 @@ node scripts/verify-phase7.mjs   # Student + Librarian env vars
    - Framework Preset: `Vite`
    - Build Command: `npm run build`
    - Output Directory: `dist`
-   - SPA Routing: included via [`vercel.json`](vercel.json) (`/(.*) -> /index.html`) so deep links (`/student/books/:id`, `/reset-password`, `/admin/audit`) never 404 on refresh.
-   - Environment Variables: configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel (never add `SUPABASE_SERVICE_ROLE_KEY`).
+   - SPA Routing: included via [`vercel.json`](vercel.json) (`/(?!api/).* -> /index.html`) so `/api/chat` reaches the Vercel Serverless Function while deep SPA routes never 404 on refresh.
+   - Environment Variables: configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and server-side `GEMINI_API_KEY` (never `VITE_GEMINI_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY`) in Vercel.
 2. **Supabase Auth Redirect Allowlist:**
    - In **Supabase Dashboard -> Authentication -> URL Configuration**, set **Site URL** to your production domain (`https://your-domain.vercel.app`) and add `https://your-domain.vercel.app/reset-password` (and `http://localhost:5173/reset-password` for dev) to **Redirect URLs**.
 3. **Final Pre-Deploy Checks:**
    - Run `npm run typecheck && npm run build`.
-   - Confirm zero `service_role` strings exist in `src/` or `dist/`.
+   - Confirm zero `service_role` or `GEMINI_API_KEY` strings exist in `src/` or `dist/`.
    - Confirm RLS is enabled on all 17 tables and Storage bucket `digital-resources` remains private (`public = false`).
 
 ---

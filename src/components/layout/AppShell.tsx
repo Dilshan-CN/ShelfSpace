@@ -7,6 +7,7 @@ import {
   Bell,
   BookMarked,
   BookOpen,
+  BookOpenText,
   BookPlus,
   Building2,
   CalendarClock,
@@ -27,6 +28,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
+import { FolioDrawer } from '@/components/assistant/FolioDrawer'
 import { getPortalLabel, useAuth } from '@/features/auth/AuthContext'
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase'
 import { fetchLibraryPolicySettings } from '@/services/adminService'
@@ -44,6 +46,7 @@ interface NavItem {
 const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   student: [
     { label: 'Dashboard', to: '/student', icon: LayoutDashboard, end: true },
+    { label: 'Folio AI', to: '/student/folio', icon: BookOpenText },
     { label: 'Explore Catalogue', to: '/student/catalogue', icon: BookOpen },
     { label: 'My Loans', to: '/student/loans', icon: ArrowLeftRight },
     { label: 'My Queue', to: '/student/reservations', icon: Clock },
@@ -55,6 +58,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
   ],
   librarian: [
     { label: 'Dashboard', to: '/librarian', icon: LayoutDashboard, end: true },
+    { label: 'Folio AI', to: '/librarian/folio', icon: BookOpenText },
     { label: 'Catalogue & Copies', to: '/librarian/catalogue', icon: BookPlus },
     { label: 'Issue & Return', to: '/librarian/circulation', icon: ArrowLeftRight },
     { label: 'Reservation Queue', to: '/librarian/reservations', icon: Clock },
@@ -87,6 +91,7 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
   const queryClient = useQueryClient()
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [folioOpen, setFolioOpen] = useState(false)
 
   useEffect(() => {
     setDrawerOpen(false)
@@ -139,13 +144,13 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
   const navItems =
     role === 'student' && seatBookingEnabled
       ? [
-          ...ROLE_NAV_ITEMS.student.slice(0, 5),
+          ...ROLE_NAV_ITEMS.student.slice(0, 6),
           {
             label: 'Study Spaces',
             to: '/student/seats',
             icon: CalendarClock,
           },
-          ...ROLE_NAV_ITEMS.student.slice(5),
+          ...ROLE_NAV_ITEMS.student.slice(6),
         ]
       : ROLE_NAV_ITEMS[role]
   const portalLabel = getPortalLabel(role)
@@ -156,6 +161,8 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
         ? '/student/notifications'
         : null
   const unreadCount = unreadQuery.data ?? 0
+  const folioPortal: 'student' | 'librarian' =
+    role === 'student' ? 'student' : 'librarian'
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white">
@@ -292,6 +299,18 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
             </h1>
           </div>
           <div className="ml-4 flex shrink-0 items-center gap-2.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setFolioOpen(true)}
+              aria-label="Ask Folio"
+              className="h-9 border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#1E3A5F] hover:bg-[#FAF9F6] hover:text-[#152943]"
+            >
+              <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Ask Folio</span>
+              <span className="sm:hidden">Folio</span>
+            </Button>
             {notificationsPath ? (
               <Link
                 to={notificationsPath}
@@ -314,6 +333,12 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
           {children}
         </main>
       </div>
+
+      <FolioDrawer
+        open={folioOpen}
+        onOpenChange={setFolioOpen}
+        portal={folioPortal}
+      />
     </div>
   )
 }
