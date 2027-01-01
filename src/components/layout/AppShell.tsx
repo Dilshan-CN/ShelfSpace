@@ -163,6 +163,10 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
   const unreadCount = unreadQuery.data ?? 0
   const folioPortal: 'student' | 'librarian' =
     role === 'student' ? 'student' : 'librarian'
+  const isFolioPage =
+    location.pathname === '/student/folio' ||
+    location.pathname === '/librarian/folio'
+  const showFloatingFolioTrigger = !folioOpen && !isFolioPage
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white">
@@ -261,6 +265,20 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
         {sidebarContent}
       </aside>
 
+      {/* Floating bottom-right Ask Folio trigger (hidden inside drawer & dedicated Folio pages) */}
+      {showFloatingFolioTrigger ? (
+        <button
+          type="button"
+          onClick={() => setFolioOpen(true)}
+          aria-label="Ask Folio"
+          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
+          className="fixed bottom-5 right-5 z-40 inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-[#1E3A5F] text-white shadow-md transition-colors hover:bg-[#152943] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A5F] focus-visible:ring-offset-2 sm:h-auto sm:w-auto sm:px-4 sm:py-3"
+        >
+          <BookOpenText className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} />
+          <span className="hidden text-xs font-medium sm:inline">Ask Folio</span>
+        </button>
+      ) : null}
+
       {/* Mobile slide-over drawer */}
       {drawerOpen ? (
         <div
@@ -299,18 +317,6 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
             </h1>
           </div>
           <div className="ml-4 flex shrink-0 items-center gap-2.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setFolioOpen(true)}
-              aria-label="Ask Folio"
-              className="h-9 border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#1E3A5F] hover:bg-[#FAF9F6] hover:text-[#152943]"
-            >
-              <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
-              <span className="hidden sm:inline">Ask Folio</span>
-              <span className="sm:hidden">Folio</span>
-            </Button>
             {notificationsPath ? (
               <Link
                 to={notificationsPath}
