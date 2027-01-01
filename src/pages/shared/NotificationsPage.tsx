@@ -139,13 +139,16 @@ export function NotificationsPage() {
               <div className="divide-y divide-[#E5E7EB]">
                 {items.map((item) => {
                   const isUnread = !item.read_at
+                  const isBreachWarning = item.type === 'seat_breach_warning'
                   return (
                     <div
                       key={item.id}
                       className={
-                        isUnread
-                          ? 'flex flex-col gap-3 bg-[#FAF9F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
-                          : 'flex flex-col gap-3 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
+                        isBreachWarning
+                          ? 'flex flex-col gap-3 border-l-2 border-l-[#991B1B] bg-[#FEF2F2] px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
+                          : isUnread
+                            ? 'flex flex-col gap-3 bg-[#FAF9F6] px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
+                            : 'flex flex-col gap-3 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between'
                       }
                     >
                       <div className="space-y-1">
@@ -153,6 +156,9 @@ export function NotificationsPage() {
                           <span className="text-sm font-medium text-[#111827]">
                             {item.title}
                           </span>
+                          {isBreachWarning ? (
+                            <StatusBadge tone="overdue" label="Warning" />
+                          ) : null}
                           {isUnread ? (
                             <StatusBadge tone="reserved" label="Unread" />
                           ) : (

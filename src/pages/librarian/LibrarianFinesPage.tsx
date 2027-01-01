@@ -204,7 +204,7 @@ export function LibrarianFinesPage() {
                     <thead className="border-b border-[#E5E7EB] bg-[#FAF9F6] text-xs font-medium text-[#6B7280]">
                       <tr>
                         <th className="px-5 py-2.5">Member</th>
-                        <th className="px-4 py-2.5">Loan &amp; Reason</th>
+                        <th className="px-4 py-2.5">Source &amp; Reason</th>
                         <th className="px-4 py-2.5">Status</th>
                         <th className="px-4 py-2.5 text-right">Assessed</th>
                         <th className="px-4 py-2.5 text-right">Amount</th>
@@ -226,11 +226,23 @@ export function LibrarianFinesPage() {
                           </td>
                           <td className="px-4 py-3 text-xs text-[#4B5563]">
                             <div className="font-medium text-[#111827]">
-                              {fine.loan?.copy?.book?.title ?? 'Loan'} (
-                              <span className="tabular-mono">
-                                {fine.loan?.copy?.accession_number ?? '—'}
-                              </span>
-                              )
+                              {fine.seat_booking ? (
+                                <>
+                                  Study Table Breach (
+                                  <span className="tabular-mono">
+                                    {fine.seat_booking.seat?.seat_code ?? '—'}
+                                  </span>
+                                  )
+                                </>
+                              ) : (
+                                <>
+                                  {fine.loan?.copy?.book?.title ?? 'Loan'} (
+                                  <span className="tabular-mono">
+                                    {fine.loan?.copy?.accession_number ?? '—'}
+                                  </span>
+                                  )
+                                </>
+                              )}
                             </div>
                             <div className="mt-0.5 text-[11px] text-[#6B7280]">
                               {fine.reason}
@@ -308,7 +320,9 @@ export function LibrarianFinesPage() {
                       </div>
                       <p className="text-xs font-medium text-[#111827]">
                         {fine.member?.full_name} ·{' '}
-                        {fine.loan?.copy?.accession_number ?? '—'}
+                        {fine.seat_booking
+                          ? `Table ${fine.seat_booking.seat?.seat_code ?? '—'}`
+                          : fine.loan?.copy?.accession_number ?? '—'}
                       </p>
                       <p className="text-xs text-[#6B7280]">{fine.reason}</p>
                       {fine.status === 'unpaid' ? (

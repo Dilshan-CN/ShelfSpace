@@ -163,7 +163,8 @@ export interface Reservation {
 
 export interface Fine {
   id: string
-  loan_id: string
+  loan_id: string | null
+  seat_booking_id?: string | null
   member_id: string
   amount_paise: number
   reason: string
@@ -414,6 +415,16 @@ export interface FineDetail extends Fine {
       book: Pick<Book, 'id' | 'title'> | null
     } | null
   } | null
+  seat_booking: {
+    id: string
+    purpose_category: SeatPurposeCategory
+    purpose_details: string
+    starts_at: string
+    ends_at: string
+    seat: {
+      seat_code: string
+    } | null
+  } | null
 }
 
 export interface DigitalResourceDetail extends DigitalResource {
@@ -518,4 +529,94 @@ export interface ProfileWithDepartment extends Profile {
 
 export interface AuditLogDetail extends AuditLog {
   actor: Pick<Profile, 'id' | 'full_name' | 'member_code' | 'role' | 'email'> | null
+}
+
+export type SeatTableMode = 'reservable_academic' | 'open_walkin'
+export type SeatStatus = 'active' | 'maintenance' | 'disabled'
+export type SeatPurposeCategory = 'project' | 'research' | 'hackathon'
+export type SeatBookingStatus =
+  | 'reserved'
+  | 'checked_in'
+  | 'completed'
+  | 'cancelled'
+  | 'expired'
+  | 'no_show'
+  | 'breached'
+
+export interface SeatArea {
+  id: string
+  name: string
+  floor_label: string
+  map_floor_id: string
+  created_at: string
+}
+
+export interface Seat {
+  id: string
+  area_id: string
+  seat_code: string
+  table_mode: SeatTableMode
+  capacity: number
+  qr_token: string
+  status: SeatStatus
+  map_x: number | null
+  map_y: number | null
+  created_at: string
+}
+
+export interface SeatWithArea extends Seat {
+  area: Pick<SeatArea, 'id' | 'name' | 'floor_label' | 'map_floor_id'> | null
+}
+
+export interface SeatSlotSummary {
+  booking_id: string
+  starts_at: string
+  ends_at: string
+  status: SeatBookingStatus
+  purpose_category: SeatPurposeCategory
+  is_mine: boolean
+}
+
+export interface SeatAvailabilityItem {
+  seat_id: string
+  seat_code: string
+  area_name: string
+  floor_label: string
+  map_floor_id: string
+  table_mode: SeatTableMode
+  capacity: number
+  seat_status: SeatStatus
+  map_x: number | null
+  map_y: number | null
+  booked_slots: SeatSlotSummary[]
+}
+
+export interface SeatBooking {
+  id: string
+  seat_id: string
+  student_id: string
+  starts_at: string
+  ends_at: string
+  purpose_category: SeatPurposeCategory
+  purpose_details: string
+  disclaimer_accepted_at: string
+  status: SeatBookingStatus
+  checked_in_at: string | null
+  breach_reason: string | null
+  flagged_by: string | null
+  created_at: string
+}
+
+export interface SeatBookingDetail extends SeatBooking {
+  seat: {
+    id: string
+    seat_code: string
+    table_mode: SeatTableMode
+    qr_token?: string
+    area: Pick<SeatArea, 'id' | 'name' | 'floor_label' | 'map_floor_id'> | null
+  } | null
+  student?: Pick<
+    Profile,
+    'id' | 'full_name' | 'member_code' | 'email'
+  > | null
 }

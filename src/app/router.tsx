@@ -16,6 +16,7 @@ import { StudentFinesPage } from '@/pages/student/StudentFinesPage'
 import { StudentDigitalLibraryPage } from '@/pages/student/StudentDigitalLibraryPage'
 import { StudentResearchPage } from '@/pages/student/StudentResearchPage'
 import { StudentRecommendationsPage } from '@/pages/student/StudentRecommendationsPage'
+import { StudentSeatsPage } from '@/pages/student/StudentSeatsPage'
 import { LibrarianDashboardPage } from '@/pages/librarian/LibrarianDashboardPage'
 import { LibrarianCataloguePage } from '@/pages/librarian/LibrarianCataloguePage'
 import { LibrarianBookDetailPage } from '@/pages/librarian/LibrarianBookDetailPage'
@@ -24,6 +25,7 @@ import { LibrarianReservationsPage } from '@/pages/librarian/LibrarianReservatio
 import { LibrarianFinesPage } from '@/pages/librarian/LibrarianFinesPage'
 import { LibrarianDigitalLibraryPage } from '@/pages/librarian/LibrarianDigitalLibraryPage'
 import { LibrarianAnalyticsPage } from '@/pages/librarian/LibrarianAnalyticsPage'
+import { LibrarianSeatsPage } from '@/pages/librarian/LibrarianSeatsPage'
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
 import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
 import { AdminLocationsPage } from '@/pages/admin/AdminLocationsPage'
@@ -68,6 +70,7 @@ export function AppRouter() {
             path="/student/recommendations"
             element={<StudentRecommendationsPage />}
           />
+          <Route path="/student/seats" element={<StudentSeatsPage />} />
           <Route
             path="/student/notifications"
             element={<NotificationsPage />}
@@ -99,6 +102,7 @@ export function AppRouter() {
             path="/librarian/digital"
             element={<LibrarianDigitalLibraryPage />}
           />
+          <Route path="/librarian/seats" element={<LibrarianSeatsPage />} />
           <Route
             path="/librarian/audit"
             element={<AuditLogsPage />}

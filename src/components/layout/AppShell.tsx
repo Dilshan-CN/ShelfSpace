@@ -9,6 +9,7 @@ import {
   BookOpen,
   BookPlus,
   Building2,
+  CalendarClock,
   Clock,
   Compass,
   FileText,
@@ -28,6 +29,7 @@ import { Separator } from '@/components/ui/separator'
 import { StatusBadge } from '@/components/status-badge/StatusBadge'
 import { getPortalLabel, useAuth } from '@/features/auth/AuthContext'
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase'
+import { fetchLibraryPolicySettings } from '@/services/adminService'
 import { fetchUnreadNotificationsCount } from '@/services/notificationService'
 import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types/database'
@@ -58,6 +60,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, NavItem[]> = {
     { label: 'Reservation Queue', to: '/librarian/reservations', icon: Clock },
     { label: 'Fines', to: '/librarian/fines', icon: IndianRupee },
     { label: 'Digital Library', to: '/librarian/digital', icon: FileText },
+    { label: 'Study Tables', to: '/librarian/seats', icon: CalendarClock },
     { label: 'Library Insights', to: '/librarian/analytics', icon: BarChart3 },
     { label: 'Shelf Directory', to: '/librarian/shelves', icon: MapPin },
     { label: 'Audit Trail', to: '/librarian/audit', icon: ShieldCheck },
@@ -95,6 +98,12 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
     enabled: Boolean(user?.id && isSupabaseConfigured),
   })
 
+  const policyQuery = useQuery({
+    queryKey: ['library-policy'],
+    queryFn: fetchLibraryPolicySettings,
+    enabled: Boolean(user?.id && isSupabaseConfigured),
+  })
+
   // Scoped Realtime subscription for live unread notification badge
   useEffect(() => {
     if (!user?.id || !isSupabaseConfigured) return
@@ -126,7 +135,19 @@ export function AppShell({ title, primaryAction, children }: AppShellProps) {
   }, [queryClient, user?.id])
 
   const role: UserRole = profile?.role ?? 'student'
-  const navItems = ROLE_NAV_ITEMS[role]
+  const seatBookingEnabled = policyQuery.data?.seat_booking_enabled ?? false
+  const navItems =
+    role === 'student' && seatBookingEnabled
+      ? [
+          ...ROLE_NAV_ITEMS.student.slice(0, 5),
+          {
+            label: 'Study Spaces',
+            to: '/student/seats',
+            icon: CalendarClock,
+          },
+          ...ROLE_NAV_ITEMS.student.slice(5),
+        ]
+      : ROLE_NAV_ITEMS[role]
   const portalLabel = getPortalLabel(role)
   const notificationsPath =
     role === 'librarian'

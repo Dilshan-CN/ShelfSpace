@@ -9,6 +9,10 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 interface QrScannerPanelProps {
   onResolveIdentifier: (identifier: string) => Promise<void>
   resolving: boolean
+  inputLabel?: string
+  placeholder?: string
+  submitLabel?: string
+  scannerPrompt?: string
 }
 
 function mapCameraError(err: unknown): string {
@@ -30,6 +34,10 @@ function mapCameraError(err: unknown): string {
 export function QrScannerPanel({
   onResolveIdentifier,
   resolving,
+  inputLabel = 'Quick QR Token or Accession Lookup',
+  placeholder = 'Scan QR or enter LIB-0001 / copy token...',
+  submitLabel = 'Resolve Copy',
+  scannerPrompt = 'Point camera at a ShelfSpace copy QR label',
 }: QrScannerPanelProps) {
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraError, setCameraError] = useState<string | null>(null)
@@ -138,9 +146,7 @@ export function QrScannerPanel({
           className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end"
         >
           <div className="flex-1 space-y-1.5">
-            <Label htmlFor="qr-manual-lookup">
-              Quick QR Token or Accession Lookup
-            </Label>
+            <Label htmlFor="qr-manual-lookup">{inputLabel}</Label>
             <div className="relative">
               <QrCode
                 className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-[#6B7280]"
@@ -150,7 +156,7 @@ export function QrScannerPanel({
                 id="qr-manual-lookup"
                 value={manualIdentifier}
                 onChange={(e) => setManualIdentifier(e.target.value)}
-                placeholder="Scan QR or enter LIB-0001 / copy token..."
+                placeholder={placeholder}
                 className="pl-9 font-mono"
               />
             </div>
@@ -160,7 +166,7 @@ export function QrScannerPanel({
             disabled={resolving || !manualIdentifier.trim()}
           >
             <Search className="h-4 w-4" strokeWidth={1.75} />
-            {resolving ? 'Resolving...' : 'Resolve Copy'}
+            {resolving ? 'Resolving...' : submitLabel}
           </Button>
         </form>
 
@@ -190,7 +196,7 @@ export function QrScannerPanel({
       {cameraOpen ? (
         <div className="space-y-2 rounded-md border border-[#E5E7EB] bg-white p-3">
           <div className="flex items-center justify-between text-xs text-[#4B5563]">
-            <span>Point camera at a ShelfSpace copy QR label</span>
+            <span>{scannerPrompt}</span>
             <span className="tabular-mono text-[11px] text-[#6B7280]">
               Camera active
             </span>

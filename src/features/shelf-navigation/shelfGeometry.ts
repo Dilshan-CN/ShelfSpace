@@ -26,6 +26,7 @@ export interface StudyTableSpec {
   z: number
   width: number
   depth: number
+  reservable: boolean
 }
 
 export const FLOOR_ZONES: Record<string, FloorZone[]> = {
@@ -104,18 +105,18 @@ export function getEntranceSpawnPoint(): Point2D {
 export function getFloorStudyTables(floorId: string): StudyTableSpec[] {
   if (floorId === 'floor-1') {
     return [
-      { code: 'F1-T01', x: 8.4, z: -1.6, width: 1.95, depth: 0.84 },
-      { code: 'F1-T02', x: 8.4, z: 1.1, width: 1.95, depth: 0.84 },
-      { code: 'F1-T03', x: 4.5, z: 4.1, width: 1.95, depth: 0.84 },
-      { code: 'F1-T04', x: 8.0, z: 4.1, width: 1.95, depth: 0.84 },
+      { code: 'F1-T01', x: 8.4, z: -1.6, width: 1.95, depth: 0.84, reservable: true },
+      { code: 'F1-T02', x: 8.4, z: 1.1, width: 1.95, depth: 0.84, reservable: true },
+      { code: 'F1-T03', x: 4.5, z: 4.1, width: 1.95, depth: 0.84, reservable: false },
+      { code: 'F1-T04', x: 8.0, z: 4.1, width: 1.95, depth: 0.84, reservable: false },
     ]
   }
 
   return [
-    { code: 'F2-T01', x: -2.6, z: 4.12, width: 1.95, depth: 0.84 },
-    { code: 'F2-T02', x: 1.0, z: 4.12, width: 1.95, depth: 0.84 },
-    { code: 'F2-T03', x: 4.6, z: 4.12, width: 1.95, depth: 0.84 },
-    { code: 'F2-T04', x: 8.2, z: 4.12, width: 1.95, depth: 0.84 },
+    { code: 'F2-T01', x: -2.6, z: 4.12, width: 1.95, depth: 0.84, reservable: true },
+    { code: 'F2-T02', x: 1.0, z: 4.12, width: 1.95, depth: 0.84, reservable: true },
+    { code: 'F2-T03', x: 4.6, z: 4.12, width: 1.95, depth: 0.84, reservable: false },
+    { code: 'F2-T04', x: 8.2, z: 4.12, width: 1.95, depth: 0.84, reservable: false },
   ]
 }
 

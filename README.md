@@ -39,7 +39,8 @@ Run the SQL files in Supabase SQL Editor (or via Supabase CLI) in strict numeric
 7. [`supabase/migrations/202612310007_reservations_fines_digital.sql`](supabase/migrations/202612310007_reservations_fines_digital.sql) — `expire_reservations`, `place_reservation`, `cancel_reservation`, `get_my_reservation_positions`, upgraded `return_copy`/`issue_copy`, `mark_fine_paid`, `waive_fine`, Realtime `notifications` publication
 8. [`supabase/migrations/202612310008_analytics_and_recommendations.sql`](supabase/migrations/202612310008_analytics_and_recommendations.sql) — `get_library_analytics` & `get_student_recommendations`
 9. [`supabase/migrations/202612310009_admin_controls_and_hardening.sql`](supabase/migrations/202612310009_admin_controls_and_hardening.sql) — `admin_update_member_account` (with self-lockout guard) & `admin_update_library_settings`
-10. [`supabase/seed.sql`](supabase/seed.sql) — idempotent demo singleton policy settings, 5 departments, 5 categories, 8 shelves (Floor 1 & Floor 2), 14 titles, 18 authors, 30 copies (`LIB-0001`–`LIB-0030`)
+10. [`supabase/migrations/202612310010_study_table_reservations.sql`](supabase/migrations/202612310010_study_table_reservations.sql) — `seat_areas`, `seats`, `seat_bookings` (`btree_gist` overlap exclusion), `fines.seat_booking_id`, Floor 1 & 2 study tables, booking/check-in/breach RPCs
+11. [`supabase/seed.sql`](supabase/seed.sql) — idempotent demo singleton policy settings, 5 departments, 5 categories, 8 shelves (Floor 1 & Floor 2), 14 titles, 18 authors, 30 copies (`LIB-0001`–`LIB-0030`)
 
 ---
 
@@ -82,6 +83,7 @@ node scripts/verify-phase3.mjs   # Student + Librarian env vars
 node scripts/verify-phase4.mjs   # Student + Librarian env vars
 node scripts/verify-phase5.mjs   # Student + Librarian env vars
 node scripts/verify-phase6.mjs   # Student + Librarian + Admin env vars
+node scripts/verify-phase7.mjs   # Student + Librarian env vars
 ```
 
 ---
@@ -105,8 +107,7 @@ node scripts/verify-phase6.mjs   # Student + Librarian + Admin env vars
 
 ## Future Extensions (P2 Roadmap — Not Yet Implemented)
 
-The following capabilities from the specification remain documented as future P2 extensions and are intentionally not mocked or faked in this release:
+The following capabilities from the specification remain documented as future extensions and are intentionally not mocked or faked in this release:
 
-- **Study-Seat Booking:** The `seat_booking_enabled` toggle is stored in `library_settings` for future configuration; seat inventory, slot booking tables, and QR seat check-in are not yet built.
 - **Email & SMS Reminders:** In-app notifications and Realtime unread badges are active (`notifications` table); SMTP/Edge Function email & SMS dispatch jobs are planned for a future backend cron worker.
-- **Progressive Web App (PWA) & Offline Sync:** Online operation is required for real-time circulation, holds, and signed PDF streaming; service worker caching and offline read-only snapshots remain future enhancements.
+- **Progressive Web App (PWA) & Offline Sync:** Online operation is required for real-time circulation, holds, study-table bookings, and signed PDF streaming; service worker caching and offline read-only snapshots remain future enhancements.

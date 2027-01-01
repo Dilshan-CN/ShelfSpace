@@ -1393,9 +1393,12 @@ export const SmartShelfMap3D = forwardRef<
               else tableLabelRefs.current.delete(tbl.code)
             }}
             style={{ opacity: 0, left: 0, top: 0 }}
-            className="absolute z-10 rounded border border-[#E5E7EB] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#6B7280]"
+            className="absolute z-10 inline-flex items-center gap-1 rounded border border-[#E5E7EB] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#6B7280]"
           >
-            {tbl.code}
+            {tbl.reservable ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#1E3A5F]" />
+            ) : null}
+            <span>{tbl.reservable ? `${tbl.code} · Project` : tbl.code}</span>
           </div>
         ))}
 

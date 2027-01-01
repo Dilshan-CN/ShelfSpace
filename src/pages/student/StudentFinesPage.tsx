@@ -139,10 +139,14 @@ export function StudentFinesPage() {
                             <tr key={fine.id}>
                               <td className="px-5 py-3 text-xs">
                                 <div className="font-medium text-[#111827]">
-                                  {fine.loan?.copy?.book?.title ?? 'Library Loan'}
+                                  {fine.seat_booking
+                                    ? `Study Table Breach · ${fine.seat_booking.seat?.seat_code ?? 'Study Table'}`
+                                    : fine.loan?.copy?.book?.title ?? 'Library Loan'}
                                 </div>
                                 <div className="tabular-mono text-[11px] text-[#6B7280]">
-                                  {fine.loan?.copy?.accession_number ?? '—'}
+                                  {fine.seat_booking
+                                    ? `${fine.seat_booking.purpose_category} · ${fine.seat_booking.purpose_details}`
+                                    : fine.loan?.copy?.accession_number ?? '—'}
                                 </div>
                               </td>
                               <td className="px-4 py-3 text-xs text-[#4B5563]">
@@ -184,7 +188,9 @@ export function StudentFinesPage() {
                             />
                           </div>
                           <p className="text-xs font-medium text-[#111827]">
-                            {fine.loan?.copy?.book?.title ?? 'Library Loan'}
+                            {fine.seat_booking
+                              ? `Study Table Breach · ${fine.seat_booking.seat?.seat_code ?? 'Study Table'}`
+                              : fine.loan?.copy?.book?.title ?? 'Library Loan'}
                           </p>
                           <p className="text-xs text-[#4B5563]">{fine.reason}</p>
                         </div>

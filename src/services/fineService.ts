@@ -10,7 +10,7 @@ export async function fetchFines(options?: {
   let query = supabase
     .from('fines')
     .select(
-      '*, member:profiles!member_id(id, full_name, member_code, email), loan:loans(id, issued_at, due_at, returned_at, copy:book_copies(accession_number, book:books(id, title)))'
+      '*, member:profiles!member_id(id, full_name, member_code, email), loan:loans(id, issued_at, due_at, returned_at, copy:book_copies(accession_number, book:books(id, title))), seat_booking:seat_bookings(id, purpose_category, purpose_details, starts_at, ends_at, seat:seats(seat_code))'
     )
     .order('assessed_at', { ascending: false })
     .limit(150)

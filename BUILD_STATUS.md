@@ -1,7 +1,7 @@
 # ShelfSpace — Build Status
 
-**Last updated:** All 6 build phases complete and backend-verified (`verify-rls.mjs` + `verify-phase2`–`verify-phase6.mjs` passed against Supabase)  
-**Current phase:** Release Candidate (Phases 1–6 Complete)
+**Last updated:** All 7 build phases complete and backend-verified (`verify-rls.mjs` + `verify-phase2`–`verify-phase7.mjs` passed against Supabase)  
+**Current phase:** Release Candidate (Phases 1–7 Complete)
 
 ---
 
@@ -93,6 +93,19 @@
 
 ---
 
+## Phase 7 (P2 Stretch) — Study Table Reservations Matrix
+
+| Item | Priority | Status | Notes / Verification Evidence |
+|---|---|---|---|
+| Study Table Schema, Overlap Constraint & Breach Fine Migration (`202612310010_study_table_reservations.sql`) | P2 | **Tested** | `btree_gist` non-overlap constraint on `seat_bookings`, `seat_areas` + `seats` (`T01`/`T02` `reservable_academic`, `T03`/`T04` `open_walkin`), nullable `fines.loan_id` + `fines.seat_booking_id`, `book_study_table`, `cancel_study_booking`, `check_in_study_table`, `expire_no_show_bookings`, `flag_seat_booking_breach`, `get_seat_availability`; verified via `scripts/verify-phase7.mjs` |
+| Student Study Spaces (`/student/seats`, conditional nav in `AppShell.tsx`) | P2 | **Implemented** | Floor & library-timezone slot picker, separate `T01`/`T02` reservable vs `T03`/`T04` walk-in cards, mandatory Project/Research/Hackathon purpose & disclaimer acceptance, QR check-in modal, My Bookings list |
+| Librarian Study Tables Enforcement (`/librarian/seats`) | P2 | **Implemented** | Live bookings queue, **Expire No-Shows**, Table QR Label generator/printer (`<TableQrLabelDialog />`), **Check In**, **Cancel**, and **Flag Breach / Issue Fine** modal |
+| Integrated Breach Fines, Warning Notifications & 3D Map Sync | P2 | **Implemented** | `StudentFinesPage.tsx`, `LibrarianFinesPage.tsx`, `NotificationsPage.tsx` (`seat_breach_warning` badge), and `SmartShelfMap3D.tsx` (`F1-T01 · Project`, `F2-T01 · Project` indicators) |
+| Phase 7 TypeScript, Build & CSS Ban Scan (`tsc --noEmit`, `npm run build`) | P2 | **Tested** | Passed `npx tsc --noEmit`, `npm run build` (`3384` modules), `node --check scripts/verify-phase7.mjs`, `CSS_BAN_HITS=0`, and `SERVICE_ROLE_HITS=0` |
+| Live Phase 7 Verification (`scripts/verify-phase7.mjs`) | P2 | **Tested** | All 12 assertions passed against Supabase (disclaimer enforcement, `open_walkin` reject, Hackathon booking, GIST overlap reject, student breach RPC reject, breach flag + `10000` paise fine + `seat_breach_warning` notification + `seat_booking.breached` audit log, cleanup) |
+
+---
+
 ## Production Deployment & Optional Interactive QA
 
 1. Deploy Vite build (`dist`) via Vercel using [`vercel.json`](vercel.json) SPA rewrite (`VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` only).
@@ -101,8 +114,7 @@
 
 ---
 
-## Future Extensions (P2 Roadmap — Out of Scope for v1)
+## Future Extensions (Out of Scope for v1)
 
-- Study-Seat Booking (`seat_booking_enabled` toggle stored in `library_settings`; seat reservation tables not implemented)
 - Automated Email & SMS overdue/hold reminders
 - Progressive Web App (PWA) offline read-only cache
