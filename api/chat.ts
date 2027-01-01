@@ -13,7 +13,48 @@ interface NodeRequestWithBody extends IncomingMessage {
   body?: unknown
 }
 
+type HeadersLike =
+  | IncomingMessage['headers']
+  | { get?: (name: string) => string | null }
+
 let cachedWorkingGeminiModel: string | null = null
+
+function readHeaderValue(
+  headers: HeadersLike | undefined,
+  headerName: string
+): string {
+  if (!headers) return ''
+  const maybeWebHeaders = headers as { get?: (name: string) => string | null }
+  if (typeof maybeWebHeaders.get === 'function') {
+    return (maybeWebHeaders.get(headerName) ?? '').trim()
+  }
+
+  const record = headers as Record<string, string | string[] | undefined>
+  const targetLower = headerName.toLowerCase()
+  for (const [key, val] of Object.entries(record)) {
+    if (key.toLowerCase() === targetLower && val !== undefined) {
+      const first = Array.isArray(val) ? val[0] : val
+      return typeof first === 'string' ? first.trim() : ''
+    }
+  }
+  return ''
+}
+
+function extractBearerToken(headers: HeadersLike | undefined): string {
+  const raw =
+    readHeaderValue(headers, 'authorization') ||
+    readHeaderValue(headers, 'x-supabase-auth')
+  if (!raw) return ''
+  const stripped = raw.replace(/^Bearer\s+/i, '').trim()
+  if (
+    !stripped ||
+    stripped.toLowerCase() === 'null' ||
+    stripped.toLowerCase() === 'undefined'
+  ) {
+    return ''
+  }
+  return stripped
+}
 
 function sendJson(
   res: ServerResponse,
@@ -107,20 +148,12 @@ export default async function handler(
     return
   }
 
-  const rawAuthHeader =
-    req.headers.authorization ?? req.headers['Authorization']
-  const authHeader = Array.isArray(rawAuthHeader)
-    ? rawAuthHeader[0]
-    : rawAuthHeader
-  const bearerMatch =
-    typeof authHeader === 'string'
-      ? authHeader.trim().match(/^Bearer\s+(.+)$/i)
-      : null
-  const token = bearerMatch?.[1]?.trim() ?? ''
+  const token = extractBearerToken(req.headers as unknown as HeadersLike)
 
   if (!token) {
+    console.error('[api/chat] Missing Bearer token')
     sendJson(res, 401, {
-      error: 'Authentication required. Include a valid Bearer token.',
+      error: 'Missing authentication token. Please sign in again.',
     })
     return
   }
@@ -157,7 +190,11 @@ export default async function handler(
 
   // Create strictly user-scoped Supabase client enforcing PostgreSQL RLS
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
     global: {
       headers: {
         Authorization: `Bearer ${token}`,
