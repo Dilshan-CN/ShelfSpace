@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { useAuth } from '@/features/auth/AuthContext'
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
 export interface FolioMessage {
@@ -166,7 +166,6 @@ export function FolioChatPanel({
   onClose,
   isOpen = true,
 }: FolioChatPanelProps) {
-  const { session } = useAuth()
   const [messages, setMessages] = useState<FolioMessage[]>([])
   const [inputValue, setInputValue] = useState('')
   const [sending, setSending] = useState(false)
@@ -182,39 +181,90 @@ export function FolioChatPanel({
     scrollAnchorRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [errorMsg, isOpen, messages, sending])
 
+  async function postFolioChat(
+    accessToken: string,
+    conversation: FolioMessage[]
+  ): Promise<Response> {
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({
+        portal,
+        messages: conversation.map((m) => ({ role: m.role, text: m.text })),
+      }),
+    })
+  }
+
   async function sendQuestion(promptText: string) {
     const cleanText = promptText.trim()
     if (!cleanText || sending) return
 
-    if (!session?.access_token) {
-      setErrorMsg('You must be signed in to ask Folio.')
+    if (!isSupabaseConfigured) {
+      setErrorMsg('Supabase connection is not configured.')
       return
     }
 
-    const userMsg: FolioMessage = {
-      id: `${Date.now()}-user`,
-      role: 'user',
-      text: cleanText,
-    }
-
-    const nextMessages = [...messages, userMsg]
-    setMessages(nextMessages)
-    setInputValue('')
+    const supabase = getSupabaseClient()
     setErrorMsg(null)
     setSending(true)
 
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          portal,
-          messages: nextMessages.map((m) => ({ role: m.role, text: m.text })),
-        }),
-      })
+      const {
+        data: { session: currentSession },
+      } = await supabase.auth.getSession()
+
+      const nowSec = Math.floor(Date.now() / 1000)
+      const expiresSoon =
+        typeof currentSession?.expires_at === 'number' &&
+        currentSession.expires_at - nowSec <= 60
+
+      let activeSession = currentSession
+      let didRefresh = false
+
+      if (!activeSession?.access_token || expiresSoon) {
+        const { data: refreshed } = await supabase.auth.refreshSession()
+        didRefresh = true
+        if (refreshed.session?.access_token) {
+          activeSession = refreshed.session
+        }
+      }
+
+      if (!activeSession?.access_token) {
+        setErrorMsg('You must be signed in to ask Folio.')
+        return
+      }
+
+      const userMsg: FolioMessage = {
+        id: `${Date.now()}-user`,
+        role: 'user',
+        text: cleanText,
+      }
+
+      const nextMessages = [...messages, userMsg]
+      setMessages(nextMessages)
+      setInputValue('')
+
+      let response = await postFolioChat(
+        activeSession.access_token,
+        nextMessages
+      )
+
+      if (response.status === 401) {
+        const { data: refreshed } = await supabase.auth.refreshSession()
+        if (
+          refreshed.session?.access_token &&
+          (!didRefresh ||
+            refreshed.session.access_token !== activeSession.access_token)
+        ) {
+          response = await postFolioChat(
+            refreshed.session.access_token,
+            nextMessages
+          )
+        }
+      }
 
       const contentType = response.headers.get('content-type') ?? ''
       if (!contentType.includes('application/json')) {

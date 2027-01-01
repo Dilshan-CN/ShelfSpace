@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [profileError, setProfileError] = useState<string | null>(null)
+  const loadedUserIdRef = useRef<string | null>(null)
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     return (
@@ -91,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle()
 
     if (error) {
+      loadedUserIdRef.current = null
       setProfile(null)
       setProfileError(
         'Could not load your library profile. Please refresh or contact library support.'
@@ -99,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!data) {
+      loadedUserIdRef.current = null
       setProfile(null)
       setProfileError(
         'Your account exists in authentication, but no library profile was found. Contact an administrator.'
@@ -106,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return
     }
 
+    loadedUserIdRef.current = userId
     setProfile(data as Profile)
   }, [])
 
@@ -133,6 +138,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!active) return
 
       if (error) {
+        loadedUserIdRef.current = null
         setSession(null)
         setProfile(null)
         setProfileError('Unable to restore your previous session. Please sign in again.')
@@ -144,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (initialSession?.user?.id) {
         await loadProfile(initialSession.user.id)
       } else {
+        loadedUserIdRef.current = null
         setProfile(null)
       }
       if (active) setLoading(false)
@@ -159,16 +166,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsPasswordRecovery(true)
       }
       setSession(nextSession)
-      if (nextSession?.user?.id) {
-        setLoading(true)
-        void loadProfile(nextSession.user.id).finally(() => {
-          if (active) setLoading(false)
-        })
-      } else {
+
+      const nextUserId = nextSession?.user?.id
+      if (!nextUserId) {
+        loadedUserIdRef.current = null
         setProfile(null)
         setProfileError(null)
         setLoading(false)
+        return
       }
+
+      // Preserve mounted views & local state on background token refreshes for the same user
+      if (loadedUserIdRef.current === nextUserId) {
+        if (event === 'USER_UPDATED') {
+          void loadProfile(nextUserId)
+        }
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+      void loadProfile(nextUserId).finally(() => {
+        if (active) setLoading(false)
+      })
     })
 
     return () => {
@@ -213,6 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const supabase = getSupabaseClient()
     await supabase.auth.signOut()
+    loadedUserIdRef.current = null
     setSession(null)
     setProfile(null)
     setProfileError(null)

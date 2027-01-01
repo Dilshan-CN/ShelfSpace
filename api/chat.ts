@@ -91,11 +91,14 @@ export default async function handler(
   }
 
   const supabaseUrl = (
-    process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
-  )?.trim()
-  const supabaseAnonKey = (
-    process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
-  )?.trim()
+    process.env.VITE_SUPABASE_URL?.trim() ||
+    process.env.SUPABASE_URL?.trim() ||
+    ''
+  ).replace(/\/+$/, '')
+  const supabaseAnonKey =
+    process.env.VITE_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    ''
 
   if (!supabaseUrl || !supabaseAnonKey) {
     sendJson(res, 503, {
@@ -104,11 +107,16 @@ export default async function handler(
     return
   }
 
-  const authHeader = req.headers.authorization
-  const token =
-    typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
-      ? authHeader.slice(7).trim()
-      : ''
+  const rawAuthHeader =
+    req.headers.authorization ?? req.headers['Authorization']
+  const authHeader = Array.isArray(rawAuthHeader)
+    ? rawAuthHeader[0]
+    : rawAuthHeader
+  const bearerMatch =
+    typeof authHeader === 'string'
+      ? authHeader.trim().match(/^Bearer\s+(.+)$/i)
+      : null
+  const token = bearerMatch?.[1]?.trim() ?? ''
 
   if (!token) {
     sendJson(res, 401, {
@@ -159,6 +167,10 @@ export default async function handler(
 
   const { data: userData, error: userErr } = await supabase.auth.getUser(token)
   if (userErr || !userData.user) {
+    console.error(
+      '[api/chat] Supabase auth.getUser failed:',
+      userErr?.message ?? 'No user returned for Bearer token'
+    )
     sendJson(res, 401, { error: 'Invalid or expired authentication session.' })
     return
   }
